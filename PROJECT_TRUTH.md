@@ -1,7 +1,7 @@
 # PROJECT TRUTH: Berlin Nights
 
 Single source of truth. If another file or a chat disagrees with this one, this file wins.
-Update it first whenever a decision changes. Last updated: 2026-12-01 (v3: code rebuilt from scratch).
+Update it first whenever a decision changes. Last updated: 2026-12-01 (v4: menu drops for the group, review buttons).
 
 ---
 
@@ -100,16 +100,17 @@ separate chats, so a ban on the channel does not remove the group or its members
 
 ## 5. Current state
 
-Rebuilt from scratch on 2026-12-01. 26 unit tests pass. Nothing has run against real Telegram yet.
+Rebuilt from scratch on 2026-12-01. 39 unit tests pass. Nothing has run against real Telegram yet.
 
 | File | Status |
 |---|---|
-| `berlin_nights/poster.py` | Poster bot: scheduled posts, dry-run to admins, teaser, empty/failure alerts, review commands |
+| `berlin_nights/poster.py` | Poster bot: scheduled posts, dry-run to admins, teaser, empty/failure alerts, review commands, `/review` cards with Approve / Skip buttons |
 | `berlin_nights/gatekeeper.py` | Gatekeeper bot: consent, selfie (no storage, auto-delete), approve/reject, single-use invites, `/invite`, `/reset`, `/ban`, `/migrate`, leaked-link detection |
+| `berlin_nights/drops.py` | Menu drops for the private group, run by the gatekeeper bot: `/drop` (text or photo caption) -> draft + preview -> Post now / Discard / `/schedule`; `/drops`, `/redrop`. Stored in `group_drops`. Blocked if `content_filter.check_group` hits (rule 10) |
 | `berlin_nights/scraper.py` + `sources/` | RSS, public Telegram channels (`t.me/s`), Instagram Graph API. robots.txt check, dedup by normalised URL, age limit |
 | `berlin_nights/content_filter.py` | Rule 1 guard: flags alcohol, vape, adult, drug and sales wording for manual review |
-| `berlin_nights/db.py`, `config.py` | Shared SQLite storage and settings loader (two tokens) |
-| `berlin_nights/backup.py`, `deploy/` | Backup, systemd units, crontab, recovery runbook |
+| `berlin_nights/db.py`, `config.py` | Shared SQLite storage (`media_queue`, `applications`, `review_messages`, `kv`, `group_drops`) and settings loader (two tokens) |
+| `berlin_nights/backup.py`, `deploy/` | Backup, systemd units, crontab, logrotate, recovery runbook. `update.sh` rolls back by itself if server tests fail. `deploy/vps.ps1`: laptop -> VPS (SSH setup, install, server `.env` edit, deploy, status, logs) |
 | `tests/` | Dedup, captions, filter, invite logic, parsers, bot flows with a fake bot |
 | `landing.html` | Not rebuilt yet (phase 7) |
 
@@ -120,8 +121,9 @@ Not started: real sources, website, Impressum and privacy pages, live Telegram t
 1. **Local setup:** 2 test bots, a test channel, a test group, a second Telegram account for testing. ← NEXT
 2. ~~**Split the bots**~~ Done in code.
 3. **Scraper:** code done. Add real sources one at a time.
-4. **Caption formatter:** fixed template done, dry-run done. LLM optional.
-5. **Gatekeeper test:** full flow on a second account (consent, selfie, approve, invite, join, `/invite`, `/reset`).
+4. **Caption formatter:** fixed template done, dry-run done, review buttons done. LLM optional.
+4b. ~~**Menu drops**~~ Done in code (gatekeeper `/drop`). Test with the test group in phase 5.
+5. **Gatekeeper test:** full flow on a second account (consent, selfie, approve, invite, join, `/invite`, `/reset`), plus menu drops (`TESTING.md` 4b).
 6. **Content soak test:** 24-48 hours on the test channel with manual review of each post.
 7. **Website:** landing page, event calendar, guides, Impressum, privacy policy.
 8. **Deploy:** VPS, systemd for both bots, cron for the scraper, backups, alerts (files ready in `deploy/`).

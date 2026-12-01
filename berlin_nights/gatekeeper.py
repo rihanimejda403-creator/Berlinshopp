@@ -10,11 +10,13 @@ review chat with protect_content (no forwarding/saving), and deletes every copy,
 plus the applicant's original, as soon as an admin decides. Only the Telegram
 ID, status and timestamps go into the database.
 
-The bot must be an admin of the marketplace group with "Invite users" and
-"Ban users" rights. Admins must press /start on this bot once.
+The bot must be an admin of the marketplace group with "Invite users",
+"Ban users" and (for menu drops) "Post messages" rights. Admins must press
+/start on this bot once. Menu drops: see drops.py.
 
 User commands:  /start  /invite
 Admin commands: /pending  /stats  /reset <id>  /ban <id>  /migrate confirm
+Menu drops:     /drop <text> (or photo captioned /drop <text>)  /drops  /schedule <id> <HH:MM>  /redrop <id>
 """
 from __future__ import annotations
 
@@ -29,6 +31,7 @@ from telegram.error import Forbidden, TelegramError
 from telegram.ext import (Application, CallbackQueryHandler, ChatMemberHandler,
                           CommandHandler, ContextTypes, MessageHandler, filters)
 
+from . import drops
 from .access import classify_join, cooldown_left, invite_expiry, link_name
 from .common import admin_only, int_arg, setup_logging
 from .config import ConfigError, Settings, load_settings
@@ -200,10 +203,15 @@ async def on_consent(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 async def on_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     s, db = context.bot_data["settings"], context.bot_data["db"]
     msg, user = update.message, update.effective_user
+    if user.id in s.admin_ids and drops.is_drop_caption(getattr(msg, "caption", None)):
+        await drops.on_drop_photo(update, context)   # product photo, never a selfie
+        return
     app = db.get_app(user.id)
     if not app or app["status"] != "awaiting_selfie":
         await _safe_delete(msg)
-        await context.bot.send_message(user.id, NOT_NEEDED)
+        hint = (" To make a menu drop, send the photo with the caption /drop <text>."
+                if user.id in s.admin_ids else "")
+        await context.bot.send_message(user.id, NOT_NEEDED + hint)
         return
     if not db.transition(user.id, "pending", from_=("awaiting_selfie",), submitted_at=now_iso()):
         return
@@ -411,10 +419,14 @@ def build_app(settings: Settings, db: Database) -> Application:
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("invite", cmd_invite))
     for name, fn in [("pending", cmd_pending), ("stats", cmd_stats), ("reset", cmd_reset),
-                     ("ban", cmd_ban), ("migrate", cmd_migrate)]:
+                     ("ban", cmd_ban), ("migrate", cmd_migrate),
+                     ("drop", drops.cmd_drop), ("drops", drops.cmd_drops),
+                     ("schedule", drops.cmd_schedule), ("redrop", drops.cmd_redrop)]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(on_consent, pattern=r"^consent:(yes|no)$"))
     app.add_handler(CallbackQueryHandler(on_review, pattern=r"^review:(approve|reject):\d+$"))
+    app.add_handler(CallbackQueryHandler(drops.on_drop_button, pattern=r"^drop:(post|discard):\d+$"))
+    app.job_queue.run_repeating(drops.drop_job, interval=60, first=10, name="drops")
     app.add_handler(MessageHandler(private & filters.PHOTO, on_photo))
     app.add_handler(MessageHandler(private & ~filters.COMMAND, on_other_private))
     app.add_handler(ChatMemberHandler(on_member_update, ChatMemberHandler.CHAT_MEMBER))

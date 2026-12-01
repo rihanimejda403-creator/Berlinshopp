@@ -20,6 +20,7 @@ class FakeBot:
         self.calls = []
         self._mid = 1000
         self.blocked = set()
+        self.kw = []   # keyword args of each send_message / send_photo, in order
 
     def _msg(self, chat_id):
         self._mid += 1
@@ -29,6 +30,14 @@ class FakeBot:
         if chat_id in self.blocked:
             raise Forbidden("bot was blocked by the user")
         self.calls.append(("send", chat_id, text))
+        self.kw.append(kw)
+        return self._msg(chat_id)
+
+    async def send_photo(self, chat_id, photo, caption=None, **kw):
+        if chat_id in self.blocked:
+            raise Forbidden("bot was blocked by the user")
+        self.calls.append(("photo", chat_id, photo, caption))
+        self.kw.append(kw)
         return self._msg(chat_id)
 
     async def copy_message(self, chat_id, from_chat_id, message_id, **kw):
@@ -52,9 +61,12 @@ class FakeBot:
 class Replies:
     def __init__(self):
         self.texts = []
+        self.markups = []
+        self.answers = []   # callback_query.answer() texts
 
     async def __call__(self, text, **kw):
         self.texts.append(text)
+        self.markups.append(kw.get("reply_markup"))
 
 
 def ctx(bot, settings, db, args=None):
@@ -62,8 +74,8 @@ def ctx(bot, settings, db, args=None):
 
 
 def callback(data, user_id, replies):
-    async def answer(*a, **k):
-        pass
+    async def answer(text=None, **k):
+        replies.answers.append(text)
 
     async def edit_markup(*a, **k):
         pass

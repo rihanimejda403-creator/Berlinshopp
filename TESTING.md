@@ -4,12 +4,12 @@ Use test bots, a test channel, a test group and a second Telegram account only (
 Tick each box. Anything that fails: note what you did and what happened.
 
 ## 0. Unit tests
-- [ ] `python -m pytest -q` shows 26 passed
+- [ ] `python -m pytest -q` shows 39 passed
 
 ## 1. Setup
 - [ ] Two test bots from @BotFather; tokens in `.env.test` (never in chat or git)
 - [ ] Test channel: poster bot is admin with "Post messages"
-- [ ] Test group (private supergroup): gatekeeper bot is admin with "Invite users via link" and "Ban users"
+- [ ] Test group (private supergroup): gatekeeper bot is admin with "Invite users via link", "Ban users" and "Post messages"
 - [ ] `CHANNEL_ID`, `MARKET_CHAT_ID`, `ADMIN_IDS` filled in; `DRY_RUN=true`
 - [ ] Admin account pressed `/start` on both bots
 
@@ -22,6 +22,7 @@ Tick each box. Anything that fails: note what you did and what happened.
 ## 3. Poster bot (`python -m berlin_nights.poster`)
 - [ ] `/status` shows DRY RUN and the queue counts
 - [ ] `/queue` lists items; `/show <id>` looks right; flagged items show a reason
+- [ ] `/review` shows one card with Approve / Skip; pressing one shows the next card; an old card's button says "Already decided"
 - [ ] `/approve <id>`, then `/dropnow`: post arrives in YOUR DM marked DRY RUN
 - [ ] `/dropnow` with an empty queue sends one "queue is empty" alert (not repeated)
 - [ ] Set `DRY_RUN=false`, restart, `/dropnow`: post appears in the TEST channel
@@ -40,6 +41,15 @@ Tick each box. Anything that fails: note what you did and what happened.
 - [ ] Two admins pressing at the same time: only one decision counts (if you have two admins)
 - [ ] `/ban <id>` removes the account from the group
 - [ ] Database check: `sqlite3 data/berlin_nights.db "select * from applications"` has only IDs, statuses and times
+
+## 4b. Menu drops (gatekeeper bot, admin account)
+- [ ] `/drop Test menu` gives a preview with Post now / Discard; Post now puts it in the TEST group
+- [ ] Photo with caption `/drop Friday menu`: preview shows the photo; it is NOT deleted and no application is created
+- [ ] A photo WITHOUT the `/drop` caption is deleted with a hint (selfie rules still apply)
+- [ ] Forwarding / saving the drop in the group is blocked (protect_content)
+- [ ] `/drop` with explicit or drug wording is refused (rule 10)
+- [ ] `/schedule <id> <HH:MM>` a few minutes ahead: posted within a minute of that time; admins get a note
+- [ ] `/drops` lists drops with status; `/redrop <id>` makes a new draft from an old one
 
 ## 5. Soak test (24-48 h)
 - [ ] Scraper on a 30-minute cron, poster at 10/day to the test channel

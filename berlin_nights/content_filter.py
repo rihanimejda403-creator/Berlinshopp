@@ -61,3 +61,30 @@ def check(text: str) -> list[str]:
 
 def is_clean(text: str) -> bool:
     return not check(text)
+
+
+# ---------------------------------------------------------------------------
+# Private group drops (rule 10). Products, prices and age-restricted items are
+# allowed there; explicit material and drug wording are not. A hit BLOCKS the
+# drop: the admin must rewrite it. This is NOT the public-channel check above.
+_GROUP_BLOCK: dict[str, list[str]] = {
+    "explicit": [
+        r"porn\w*", r"nude\w*", r"nudes", r"nackt\w*", r"xxx", r"onlyfans", r"escort\w*",
+        r"blowjob\w*", r"fick\w*", r"fuck\w*",
+    ],
+    "drugs": _CATEGORIES["drugs"],
+}
+_GROUP_COMPILED = {
+    cat: re.compile(r"(?<![\w-])(" + "|".join(words) + r")(?![\w])", re.I)
+    for cat, words in _GROUP_BLOCK.items()
+}
+
+
+def check_group(text: str) -> list[str]:
+    """Reasons a private-group drop must not be posted. Empty list = OK."""
+    reasons: list[str] = []
+    for cat, rx in _GROUP_COMPILED.items():
+        found = sorted({m.group(1).lower() for m in rx.finditer(text or "")})
+        if found:
+            reasons.append(f"{cat}: {', '.join(found[:5])}")
+    return reasons

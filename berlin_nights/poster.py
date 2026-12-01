@@ -7,7 +7,8 @@ channel, so posts can be reviewed by hand (section 7).
 
 Admin commands (private chat with the bot):
   /status            queue counts and settings
-  /queue             items waiting for review (pending + flagged)
+  /review            review waiting items one by one with Approve / Skip buttons
+  /queue             list of items waiting for review (pending + flagged)
   /show <id>         preview one item exactly as it would be posted
   /approve <id>      allow an item to be posted
   /skip <id>         never post an item
@@ -22,7 +23,7 @@ from datetime import timedelta
 from telegram import Bot, InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.error import TelegramError
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
 from . import content_filter
 from .captions import build_caption, make_summary
@@ -140,8 +141,65 @@ async def cmd_queue(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         head = r["title"] or (r["summary"] or "")[:60]
         flag = f"\n   ⚑ {r['flag_reason']}" if r["flag_reason"] else ""
         lines.append(f"#{r['id']} [{r['status']}] {r['source']}: {head}{flag}")
-    await update.message.reply_text("\n".join(lines) + "\n\n/show <id>, /approve <id>, /skip <id>",
+    await update.message.reply_text("\n".join(lines) + "\n\n/review for buttons, or /show <id>, "
+                                    "/approve <id>, /skip <id>",
                                     disable_web_page_preview=True)
+
+
+WAITING = ("flagged", "pending")
+
+
+def review_kb(item_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("✅ Approve", callback_data=f"queue:approve:{item_id}"),
+        InlineKeyboardButton("⏭ Skip", callback_data=f"queue:skip:{item_id}"),
+    ]])
+
+
+def item_card(item) -> str:
+    """Review card: header (+ filter warning) and the caption exactly as it would be posted."""
+    flag = (f"\n⚑ FLAGGED, read carefully (rule 1): {escape(item['flag_reason'])}"
+            if item["flag_reason"] else "")
+    return f"#{item['id']} [{item['status']}] {escape(item['source'])}{flag}\n\n{item['caption']}"
+
+
+async def send_next_card(reply, db: Database) -> bool:
+    """Send the oldest waiting item as a card with buttons. False if nothing waits."""
+    rows = db.list_items(WAITING, limit=1)
+    if not rows:
+        await reply("Nothing left to review. ✅")
+        return False
+    left = sum(db.queue_counts().get(st, 0) for st in WAITING)
+    await reply(item_card(rows[0]) + f"\n\n<i>{left} waiting</i>", parse_mode=ParseMode.HTML,
+                reply_markup=review_kb(rows[0]["id"]), disable_web_page_preview=True)
+    return True
+
+
+@admin_only
+async def cmd_review(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    await send_next_card(update.message.reply_text, context.bot_data["db"])
+
+
+async def on_review_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    q = update.callback_query
+    s, db = context.bot_data["settings"], context.bot_data["db"]
+    if q.from_user.id not in s.admin_ids:
+        await q.answer("Not allowed.", show_alert=True)
+        return
+    _, action, item_id = q.data.split(":")
+    item_id = int(item_id)
+    if action == "approve":
+        ok = db.set_item_status(item_id, "approved", from_=WAITING)
+    else:
+        ok = db.set_item_status(item_id, "skipped", from_=WAITING)
+    if not ok:
+        await q.answer("Already decided.", show_alert=True)
+        await q.edit_message_reply_markup(None)
+        return
+    await q.answer("Approved." if action == "approve" else "Skipped.")
+    await q.edit_message_reply_markup(None)
+    await q.message.reply_text(f"#{item_id} {'approved ✅' if action == 'approve' else 'skipped ⏭'}")
+    await send_next_card(q.message.reply_text, db)
 
 
 @admin_only
@@ -151,9 +209,8 @@ async def cmd_show(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if item is None:
         await update.message.reply_text("Usage: /show <id>")
         return
-    flag = f"\n⚑ {escape(item['flag_reason'])}" if item["flag_reason"] else ""
-    await update.message.reply_text(f"#{item['id']} [{item['status']}]{flag}\n\n{item['caption']}",
-                                    parse_mode=ParseMode.HTML)
+    markup = review_kb(item["id"]) if item["status"] in WAITING else None
+    await update.message.reply_text(item_card(item), parse_mode=ParseMode.HTML, reply_markup=markup)
 
 
 @admin_only
@@ -209,9 +266,11 @@ def build_app(settings: Settings, db: Database) -> Application:
     app = Application.builder().token(settings.poster_token).build()
     app.bot_data.update(settings=settings, db=db)
     for name, fn in [("start", cmd_start), ("help", cmd_start), ("status", cmd_status),
-                     ("queue", cmd_queue), ("show", cmd_show), ("approve", cmd_approve),
-                     ("skip", cmd_skip), ("add", cmd_add), ("dropnow", cmd_dropnow)]:
+                     ("review", cmd_review), ("queue", cmd_queue), ("show", cmd_show),
+                     ("approve", cmd_approve), ("skip", cmd_skip), ("add", cmd_add),
+                     ("dropnow", cmd_dropnow)]:
         app.add_handler(CommandHandler(name, fn))
+    app.add_handler(CallbackQueryHandler(on_review_button, pattern=r"^queue:(approve|skip):\d+$"))
     app.job_queue.run_repeating(post_job, interval=timedelta(minutes=settings.post_interval_min),
                                 first=timedelta(minutes=1), name="post")
     return app
@@ -231,7 +290,7 @@ def main() -> None:
                   content_filter.check(settings.teaser_text))
     db = Database(settings.db_path)
     log.info("poster starting (%s)", "DRY RUN" if settings.dry_run else "LIVE")
-    build_app(settings, db).run_polling(allowed_updates=["message"])
+    build_app(settings, db).run_polling(allowed_updates=["message", "callback_query"])
 
 
 if __name__ == "__main__":

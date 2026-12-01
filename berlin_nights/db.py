@@ -4,7 +4,9 @@ media_queue    scraped and manual items for the public channel
 applications   member vetting: Telegram ID, status and timestamps ONLY (rule 4)
 review_messages  where selfie copies / review cards sit, so they can be deleted
 kv             small counters for the poster
-No selfie, file_id, username or name is ever stored.
+group_drops    menu drops for the private group (admin-made, product photo file_id)
+No selfie, selfie file_id, username or name is ever stored. The only file_ids
+kept are product photos an admin sent with /drop (group_drops.photo_file_id).
 """
 from __future__ import annotations
 
@@ -56,6 +58,22 @@ CREATE TABLE IF NOT EXISTS kv (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS group_drops (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    text            TEXT NOT NULL,
+    photo_file_id   TEXT,
+    status          TEXT NOT NULL CHECK (status IN
+                    ('draft','scheduled','sending','posted','discarded','failed')),
+    created_by      INTEGER NOT NULL,
+    created_at      TEXT NOT NULL,
+    approved_by     INTEGER,
+    scheduled_at    TEXT,
+    posted_at       TEXT,
+    message_id      INTEGER,
+    error           TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_drops_status ON group_drops (status, scheduled_at);
 """
 
 APP_FIELDS = {"consented_at", "submitted_at", "decided_at", "decided_by",
@@ -220,6 +238,53 @@ class Database:
     def kv_set(self, key: str, value: str) -> None:
         self.conn.execute("INSERT INTO kv VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                           (key, value))
+
+    # ---------------------------------------------------------- group drops
+    def add_drop(self, *, text: str, created_by: int, photo_file_id: str | None = None) -> int:
+        cur = self.conn.execute(
+            "INSERT INTO group_drops (text, photo_file_id, status, created_by, created_at) "
+            "VALUES (?,?,'draft',?,?)", (text, photo_file_id, created_by, now_iso()))
+        return cur.lastrowid
+
+    def get_drop(self, drop_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM group_drops WHERE id=?", (drop_id,)).fetchone()
+
+    def list_drops(self, limit: int = 15) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM group_drops ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    def schedule_drop(self, drop_id: int, when_utc_iso: str, by: int) -> bool:
+        cur = self.conn.execute(
+            "UPDATE group_drops SET status='scheduled', scheduled_at=?, approved_by=? "
+            "WHERE id=? AND status IN ('draft','scheduled','failed')", (when_utc_iso, by, drop_id))
+        return cur.rowcount == 1
+
+    def discard_drop(self, drop_id: int) -> bool:
+        cur = self.conn.execute(
+            "UPDATE group_drops SET status='discarded' "
+            "WHERE id=? AND status IN ('draft','scheduled','failed')", (drop_id,))
+        return cur.rowcount == 1
+
+    def claim_drop(self, drop_id: int, by: int | None = None) -> bool:
+        """Lock a drop for sending. Only one caller (button or scheduler) can win."""
+        cur = self.conn.execute(
+            "UPDATE group_drops SET status='sending', approved_by=COALESCE(?, approved_by) "
+            "WHERE id=? AND status IN ('draft','scheduled','failed')", (by, drop_id))
+        return cur.rowcount == 1
+
+    def due_drops(self, now_utc_iso: str) -> list[int]:
+        return [r[0] for r in self.conn.execute(
+            "SELECT id FROM group_drops WHERE status='scheduled' AND scheduled_at<=? ORDER BY scheduled_at",
+            (now_utc_iso,))]
+
+    def mark_drop_posted(self, drop_id: int, message_id: int) -> None:
+        self.conn.execute(
+            "UPDATE group_drops SET status='posted', posted_at=?, message_id=?, error=NULL WHERE id=?",
+            (now_iso(), message_id, drop_id))
+
+    def mark_drop_failed(self, drop_id: int, error: str) -> None:
+        self.conn.execute("UPDATE group_drops SET status='failed', error=? WHERE id=?",
+                          (error[:500], drop_id))
 
     # --------------------------------------------------------------- backup
     def backup_to(self, dest: str | Path) -> Path:
