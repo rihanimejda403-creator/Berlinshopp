@@ -61,6 +61,19 @@ Then create `/opt/berlin-nights/.env` (start with TEST values) and `sources.toml
 sudo systemctl start berlin-nights-poster berlin-nights-gatekeeper
 sudo journalctl -u berlin-nights-gatekeeper -f      # live logs
 ```
-Updates after each `git push`: `sudo bash /opt/berlin-nights/deploy/update.sh` (restarts only if tests pass).
+Updates after each `git push`: `sudo bash /opt/berlin-nights/deploy/update.sh` (restarts only if
+tests pass; if they fail it rolls the code back by itself, so the cron scraper never runs untested code).
+
+### From the laptop (Windows): `deploy/vps.ps1`
+```powershell
+.\deploy\vps.ps1 setup-ssh -Ip <vps-ip>   # once: SSH key + 'berlin-vps' entry in ~/.ssh/config
+.\deploy\vps.ps1 install                  # once: copies install.sh, runs it with this repo's URL
+.\deploy\vps.ps1 env                      # edit the server .env IN nano on the server (secrets stay there)
+.\deploy\vps.ps1 deploy                   # local tests -> git push -> server update.sh
+.\deploy\vps.ps1 status                   # services, last scraper/backup lines, disk
+.\deploy\vps.ps1 logs gatekeeper          # live logs (poster | gatekeeper | scraper)
+.\deploy\vps.ps1 restart                  # or stop / start
+```
+If PowerShell blocks the script: `powershell -ExecutionPolicy Bypass -File .\deploy\vps.ps1 <command>`.
 
 Recovery: `deploy/recovery.md`.

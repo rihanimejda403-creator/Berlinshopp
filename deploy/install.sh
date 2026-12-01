@@ -69,6 +69,7 @@ cp "$APP"/deploy/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable berlin-nights-poster berlin-nights-gatekeeper >/dev/null
 as_svc crontab "$APP/deploy/crontab"
+install -m 644 "$APP/deploy/logrotate" /etc/logrotate.d/berlin-nights
 chmod +x "$APP/deploy/"*.sh
 
 echo "==> Firewall (bots use polling: no open ports needed besides SSH)"

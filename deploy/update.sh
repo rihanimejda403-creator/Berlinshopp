@@ -17,13 +17,18 @@ echo "==> $BEFORE -> $AFTER"
 
 as_svc "$APP/.venv/bin/pip" install -q -r "$APP/requirements-dev.txt"
 if ! (cd "$APP" && as_svc .venv/bin/python -m pytest -q -p no:cacheprovider); then
-  echo "Tests FAILED. Bots not restarted. To go back: sudo -u $SVC git -C $APP reset --hard $BEFORE"
+  # Roll back at once: the cron scraper runs straight from the files on disk.
+  as_svc git -C "$APP" reset -q --hard "$BEFORE"
+  as_svc "$APP/.venv/bin/pip" install -q -r "$APP/requirements-dev.txt"
+  echo "Tests FAILED on $AFTER. Rolled back to $BEFORE; bots NOT restarted (still running $BEFORE)."
   exit 1
 fi
 
 cp "$APP"/deploy/systemd/*.service /etc/systemd/system/
 systemctl daemon-reload
 as_svc crontab "$APP/deploy/crontab"
+install -m 644 "$APP/deploy/logrotate" /etc/logrotate.d/berlin-nights
+chmod +x "$APP/deploy/"*.sh
 systemctl restart berlin-nights-poster berlin-nights-gatekeeper
 sleep 3
 systemctl --no-pager --lines=0 status berlin-nights-poster berlin-nights-gatekeeper

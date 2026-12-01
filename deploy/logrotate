@@ -1,0 +1,12 @@
+# Installed to /etc/logrotate.d/berlin-nights by install.sh / update.sh.
+# Cron output logs only; the bots log to journald (journalctl -u ...).
+/opt/berlin-nights/data/*.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su berlin berlin
+}
