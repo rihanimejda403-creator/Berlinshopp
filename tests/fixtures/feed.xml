@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Test feed</title><link>https://news.example</link>
+<item><title>Club opens new floor</title><link>https://news.example/a</link>
+<description>&lt;p&gt;The club adds a second floor.&lt;/p&gt;</description><pubDate>Mon, 30 Nov 2026 10:00:00 +0000</pubDate></item>
+<item><title>Festival line-up</title><link>https://news.example/b</link><description>Twelve acts.</description></item>
+</channel></rss>

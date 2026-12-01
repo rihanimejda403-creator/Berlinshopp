@@ -1,0 +1,20 @@
+[Unit]
+Description=Berlin Nights gatekeeper bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=berlin
+WorkingDirectory=/opt/berlin-nights
+Environment=BN_ENV_FILE=/opt/berlin-nights/.env
+ExecStart=/opt/berlin-nights/.venv/bin/python -m berlin_nights.gatekeeper
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/berlin-nights/data
+
+[Install]
+WantedBy=multi-user.target

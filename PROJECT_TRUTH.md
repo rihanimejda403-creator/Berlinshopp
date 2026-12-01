@@ -1,0 +1,190 @@
+# PROJECT TRUTH: Berlin Nights
+
+Single source of truth. If another file or a chat disagrees with this one, this file wins.
+Update it first whenever a decision changes. Last updated: 2026-12-01 (v3: code rebuilt from scratch).
+
+---
+
+## 1. What we are building
+
+A Berlin nightlife media brand on Telegram, with a private marketplace behind it.
+
+- **Public channel (the funnel):** automated nightlife content (news, club and event
+  info, street party mood) posted on a schedule. Strictly clean. Nothing sold here.
+- **Website:** a clean landing page and an SEO event and guide site that sends visitors to the channel.
+- **Private marketplace group (the business):** free to join, vetted manually.
+  Promos for techno/BDSM-style clothing, toys, and age-restricted items (alcohol, vapes)
+  are posted here. Orders go through the seller profile. Payment is on delivery, with an ID check.
+- **Monetization:** product sales only. No membership fee for now (a paid VIP tier is a possible later add-on).
+
+## 2. Hard rules (never break)
+
+1. **Public surfaces stay clean:** channel posts, channel name and description, bot
+   descriptions, website, ads, social profiles. No product names, prices, explicit
+   wording or images, and no alcohol, vape or adult-item promotion.
+2. **Never advertise the marketplace.** Telegram Ads and most ad networks ban alcohol,
+   tobacco/vapes, adult content and anything of dubious legality. Ads promote the nightlife channel only.
+3. **Vetting before access:** consent, then a selfie, then manual admin approval, then a
+   single-use invite link (`member_limit=1`, short expiry). The consent text states the 18+ requirement.
+4. **Selfies are personal data (GDPR):** never save to disk or the database. Forward to
+   admins only, delete every copy right after the decision. Store only Telegram ID,
+   status and timestamps. Admins never screenshot or save them. The privacy policy must say this.
+5. **A selfie does not prove age.** The real legal check is ID at handover for alcohol and vapes. Never skip it.
+6. **Scraped content:** respect each source's terms and robots.txt. Prefer RSS and official
+   APIs. Store a short rewritten summary plus the source link. Do not copy articles or photos wholesale.
+   Instagram only through the official Graph API (its terms forbid scraping the website).
+   Telegram only through public channel previews (`t.me/s/<handle>`).
+7. **Secrets:** tokens and chat IDs live only in `.env`, never in code or git.
+8. **Test before live:** every change runs against test bots and test chats first.
+9. **Legal pages exist:** Impressum and privacy policy are on the website before launch.
+10. **Group hygiene:** no explicit material in the marketplace group, no sharing of invite
+    links, and anyone who leaks access is banned. Reports are the main way groups get shut down.
+
+## 3. Architecture
+
+```
+Sources (RSS / Instagram Graph API / public Telegram channels)
+        |
+   scraper (cron, every 30 min, robots.txt checked)
+        |
+   content filter (rule 1) -> flagged items wait for an admin
+        |
+   SQLite media_queue  <---- manual adds (/add)
+        |
+   caption formatter (fixed template; LLM optional later)
+        |
+   POSTER BOT ----> public channel (every N minutes + occasional mild teaser)
+                         |
+                  website / ads / social
+                         |
+   GATEKEEPER BOT <---- teaser link / website "Members access"
+        |  consent -> selfie -> admin approve/reject
+        v
+   single-use invite ----> private marketplace group
+                                   |
+                         seller (human profile) -> delivery, ID check, cash
+```
+
+**Two bots, two tokens, two processes:**
+
+| Bot | Job | Why separate |
+|---|---|---|
+| Poster bot | Posts queue items to the public channel, runs the teaser | If Telegram restricts it, the marketplace survives |
+| Gatekeeper bot | Consent, selfie, admin approval, invite links, recovery messages | Holds the member vetting flow, no public posting |
+
+The seller is a normal human Telegram account, not a bot.
+
+**Hosting:** one VPS (Germany, Ubuntu 24.04, 2 GB RAM, around 4-8 EUR/month).
+systemd keeps both bots alive, cron runs the scraper, SQLite holds the data with a daily backup.
+
+## 4. Resilience and recovery
+
+**Key fact:** an invite link only matters at the moment of joining. A member who has joined
+stays in the group even after the link is used up or expires. The channel and the group are
+separate chats, so a ban on the channel does not remove the group or its members.
+
+**What can still take the group down**
+- Telegram bans or deletes the group itself (usually after reports).
+- The owner account is restricted or lost.
+- The gatekeeper bot is banned, which removes the way to contact members.
+
+**Protections**
+- **Member list:** the database keeps every approved Telegram ID. If the group is lost, the
+  gatekeeper bot sends those users an invite to a replacement group (`/migrate`).
+  If Telegram removed it for a rules violation, fix the cause first (see runbook).
+- **Backup group:** keep an empty, ready backup group, with the bot already admin.
+- **Second admin:** at least one more trusted admin and group co-owner, so one lost account does not lose the group.
+- **Bot separation:** the poster and gatekeeper stay separate, so a ban on the public side does not cut member contact.
+- **Daily database backup** stored off the VPS. The member list is the most valuable asset.
+- **Recovery runbook:** `deploy/recovery.md`.
+
+## 5. Current state
+
+Rebuilt from scratch on 2026-12-01. 26 unit tests pass. Nothing has run against real Telegram yet.
+
+| File | Status |
+|---|---|
+| `berlin_nights/poster.py` | Poster bot: scheduled posts, dry-run to admins, teaser, empty/failure alerts, review commands |
+| `berlin_nights/gatekeeper.py` | Gatekeeper bot: consent, selfie (no storage, auto-delete), approve/reject, single-use invites, `/invite`, `/reset`, `/ban`, `/migrate`, leaked-link detection |
+| `berlin_nights/scraper.py` + `sources/` | RSS, public Telegram channels (`t.me/s`), Instagram Graph API. robots.txt check, dedup by normalised URL, age limit |
+| `berlin_nights/content_filter.py` | Rule 1 guard: flags alcohol, vape, adult, drug and sales wording for manual review |
+| `berlin_nights/db.py`, `config.py` | Shared SQLite storage and settings loader (two tokens) |
+| `berlin_nights/backup.py`, `deploy/` | Backup, systemd units, crontab, recovery runbook |
+| `tests/` | Dedup, captions, filter, invite logic, parsers, bot flows with a fake bot |
+| `landing.html` | Not rebuilt yet (phase 7) |
+
+Not started: real sources, website, Impressum and privacy pages, live Telegram testing.
+
+## 6. Build phases (in order)
+
+1. **Local setup:** 2 test bots, a test channel, a test group, a second Telegram account for testing. ← NEXT
+2. ~~**Split the bots**~~ Done in code.
+3. **Scraper:** code done. Add real sources one at a time.
+4. **Caption formatter:** fixed template done, dry-run done. LLM optional.
+5. **Gatekeeper test:** full flow on a second account (consent, selfie, approve, invite, join, `/invite`, `/reset`).
+6. **Content soak test:** 24-48 hours on the test channel with manual review of each post.
+7. **Website:** landing page, event calendar, guides, Impressum, privacy policy.
+8. **Deploy:** VPS, systemd for both bots, cron for the scraper, backups, alerts (files ready in `deploy/`).
+9. **Go live:** swap to the live tokens and chat IDs. Start at low volume.
+10. **Growth:** free channels first, then a small Telegram Ads test (see section 8).
+
+## 7. Testing and operations
+
+- Test bots and chats are separate from the live ones, with separate `.env` files (`BN_ENV_FILE`).
+- `/dropnow` forces a post. `DRY_RUN=true` (default) sends posts to the admins instead of the channel.
+- `AUTO_APPROVE=false` (default) means every scraped item needs `/approve`. Flagged items always do.
+- Unit tests: duplicate detection, caption formatting, invite logic.
+- Review the first week of posts by hand before full automation.
+- **Posting rate:** start at 5-10 posts a day (`POST_INTERVAL_MIN=144` is 10 a day). Raise it only if engagement holds.
+- **Alerts:** the bot messages the admin when the queue is empty, a post fails, the scraper errors, or a backup fails.
+- **Admins** must press `/start` on both bots once, or Telegram blocks their messages to them.
+
+## 8. Growth plan
+
+Findings checked in Dec 2026, to be re-verified before spending:
+
+- Telegram Ads bans drugs, alcohol and tobacco, adult and shocking content, and anything of
+  dubious legality in every cabinet. If a destination falls in a banned category, rewriting the creative won't help.
+- Reseller entry is roughly 250-500 EUR. The self-serve Gram cabinet starts around 20 Gram. Telegram only publishes the minimum CPM.
+- Channels can be rejected for basics: no post in two weeks, missing profile image or description, language mismatch.
+
+**Order of work**
+1. Weeks 1-4: channel content, simple website, free channels.
+   - Short videos (Reels, TikTok).
+   - Promoter and club partnerships.
+   - QR stickers and flyers in Berlin.
+   - Cross-promotion with other Berlin nightlife channels.
+2. Month 2: small Telegram Ads test (about 250-500 EUR), nightlife-only message, measure cost per subscriber.
+3. Ongoing: SEO (long-tail searches like "techno events Berlin this weekend"), then the mild marketplace teaser once the channel is established.
+
+## 9. Compliance checklist (Germany)
+
+- [ ] Gewerbeanmeldung (business registration), VAT and bookkeeping for all sales.
+- [ ] Alcohol: licensing and delivery rules checked. ID check at handover.
+- [ ] **Vapes and nicotine: tobacco tax, licensing and advertising rules checked with a lawyer or Zoll BEFORE selling.** Highest legal risk in the plan.
+- [ ] Impressum and privacy policy online (privacy policy covers selfie handling and deletion).
+- [ ] Selfie step reviewed for GDPR (a face photo used to check identity may count as special-category data). `REQUIRE_SELFIE=false` turns it off.
+- [ ] Sales log and cash records.
+- [ ] Group rules published and enforced (rule 10).
+
+## 10. Open decisions
+
+| Decision | Status |
+|---|---|
+| Names for channel, bots, website and domain | Open |
+| First scraper sources (events, news, clubs) | Open. User to supply public Telegram channels and Instagram accounts |
+| Instagram access (Meta app + own Business account for the Graph API) | Open |
+| LLM for captions or plain templates | Plain template for now; LLM optional |
+| Posting frequency at launch | 10 a day (`POST_INTERVAL_MIN=144`) |
+| Keep the selfie step | Open, pending GDPR check (code supports both) |
+| Whether to sell vapes at all | Open, pending legal advice |
+| Who the admins and second owner are | Open |
+| Where off-server backups are stored | Open (`BACKUP_REMOTE`) |
+| Paid VIP tier later | Parked |
+
+## 11. How to work with this file
+
+- Before any task, read this file, then `CLAUDE.md`.
+- If a request conflicts with section 2, stop and ask.
+- After finishing a phase, update sections 5 and 6 here.
+- Small commits. Propose a plan before large changes.

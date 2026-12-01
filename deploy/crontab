@@ -1,0 +1,6 @@
+# Installed by deploy/install.sh for the berlin user. BACKUP_REMOTE: see deploy/backup.sh
+BN_ENV_FILE=/opt/berlin-nights/.env
+# scraper every 30 min; flock stops overlapping runs
+*/30 * * * * cd /opt/berlin-nights && flock -n /tmp/bn-scraper.lock .venv/bin/python -m berlin_nights.scraper >> data/scraper.log 2>&1
+# daily backup 03:17, then off-server copy
+17 3 * * * cd /opt/berlin-nights && deploy/backup.sh >> data/backup.log 2>&1

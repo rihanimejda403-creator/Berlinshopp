@@ -1,0 +1,29 @@
+# Copy to sources.toml and add real sources one at a time (phase 3).
+# Each item stores only a short summary plus a link back (rule 6).
+
+# RSS/Atom: preferred.
+[[source]]
+type = "rss"
+name = "Example news"
+url = "https://example.com/feed.xml"
+max_items = 10
+enabled = false
+
+# Public Telegram CHANNEL (needs a t.me/s/<handle> web preview).
+# Groups have no public preview and are not supported.
+[[source]]
+type = "telegram"
+name = "Example channel"
+channel = "examplechannel"
+max_items = 10
+enabled = false
+
+# Instagram through the official Graph API (Business Discovery).
+# Needs INSTAGRAM_GRAPH_TOKEN + INSTAGRAM_BUSINESS_ID in the env file, and the
+# target account must be a Business or Creator account.
+[[source]]
+type = "instagram"
+name = "Example club"
+username = "exampleclub"
+max_items = 10
+enabled = false

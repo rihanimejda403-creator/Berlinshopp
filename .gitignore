@@ -1,0 +1,18 @@
+# secrets
+.env
+.env.*
+!.env.example
+# data (member list, queue) - never commit
+data/
+*.db
+*.db-*
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# local source list may name accounts; keep the example only
+sources.toml
+
+# build artifacts
+*.tar.gz
