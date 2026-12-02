@@ -10,3 +10,4 @@ deploy/logrotate text eol=lf
 .env.example text eol=lf
 requirements*.txt text eol=lf
 *.ps1 text eol=crlf
+*.cmd text eol=crlf

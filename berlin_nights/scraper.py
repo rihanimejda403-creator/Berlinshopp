@@ -21,7 +21,7 @@ from . import content_filter
 from .alerts import quiet_http_logs, send_alert_sync
 from .captions import build_caption, make_summary
 from .config import Settings, load_settings
-from .db import Database
+from .db import Database, now_iso
 from .sources import Item, Robots, SourceError, load_sources
 from .textutil import clean_text, normalize_url
 
@@ -119,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
 
     log.info("added=%d flagged=%d duplicates=%d too_old=%d errors=%d",
              report.added, report.flagged, report.duplicates, report.too_old, len(report.errors))
+    if not args.dry_run:
+        db.kv_set("scraper_last_run", now_iso())
+        db.kv_set("scraper_last_result", f"added {report.added}, flagged {report.flagged}, "
+                                         f"errors {len(report.errors)}")
     if report.errors and not args.dry_run:
         send_alert_sync(settings, "Scraper errors:\n" + "\n".join(report.errors))
     return 1 if report.errors else 0

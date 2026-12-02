@@ -1,7 +1,7 @@
 # PROJECT TRUTH: Berlin Nights
 
 Single source of truth. If another file or a chat disagrees with this one, this file wins.
-Update it first whenever a decision changes. Last updated: 2026-12-01 (v4: menu drops for the group, review buttons).
+Update it first whenever a decision changes. Last updated: 2026-12-02 (v5: code review fixes, daily report, chief of staff).
 
 ---
 
@@ -100,13 +100,15 @@ separate chats, so a ban on the channel does not remove the group or its members
 
 ## 5. Current state
 
-Rebuilt from scratch on 2026-12-01. 43 unit tests pass. Nothing has run against real Telegram yet.
+Rebuilt from scratch on 2026-12-01. 48 unit tests pass. Nothing has run against real Telegram yet.
 
 | File | Status |
 |---|---|
 | `berlin_nights/poster.py` | Poster bot: scheduled posts, dry-run to admins, teaser, empty/failure alerts, review commands, `/review` cards with Approve / Skip buttons |
 | `berlin_nights/gatekeeper.py` | Gatekeeper bot: consent, selfie (no storage, auto-delete), approve/reject, single-use invites, `/invite`, `/reset`, `/ban`, `/migrate`, leaked-link detection |
 | `berlin_nights/drops.py` | Menu drops for the private group, run by the gatekeeper bot: `/drop` (text or photo caption) -> draft + preview -> Post now / Discard / `/schedule`; `/drops`, `/redrop`. Stored in `group_drops`. Blocked if `content_filter.check_group` hits (rule 10) |
+| `berlin_nights/digest.py` | Daily report to admins from the poster bot (`DIGEST_HOUR`, `/digest`): posts, queue, members, drops, scraper and backup health, "Needs you" list. Counts only |
+| `CHIEF_OF_STAFF.md`, `cos.cmd` | Operating prompt for Claude Code on the laptop: daily routine, what it may do alone vs. ask first, status report format. Notes in `STATUS.md` (not committed) |
 | `berlin_nights/scraper.py` + `sources/` | RSS, public Telegram channels (`t.me/s`), Instagram Graph API. robots.txt check, dedup by normalised URL, age limit |
 | `berlin_nights/content_filter.py` | Rule 1 guard: flags alcohol, vape, adult, drug and sales wording for manual review |
 | `berlin_nights/db.py`, `config.py` | Shared SQLite storage (`media_queue`, `applications`, `review_messages`, `kv`, `group_drops`) and settings loader (two tokens) |

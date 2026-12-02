@@ -4,7 +4,7 @@ Use test bots, a test channel, a test group and a second Telegram account only (
 Tick each box. Anything that fails: note what you did and what happened.
 
 ## 0. Unit tests
-- [ ] `python -m pytest -q` shows 43 passed
+- [ ] `python -m pytest -q` shows 48 passed
 
 ## 1. Setup
 - [ ] Two test bots from @BotFather; tokens in `.env.test` (never in chat or git)
@@ -24,6 +24,7 @@ Tick each box. Anything that fails: note what you did and what happened.
 - [ ] `/queue` lists items; `/show <id>` looks right; flagged items show a reason
 - [ ] `/review` shows one card with Approve / Skip; pressing one shows the next card; an old card's button says "Already decided"
 - [ ] `/approve <id>`, then `/dropnow`: post arrives in YOUR DM marked DRY RUN
+- [ ] `/digest` sends the daily report; it also arrives by itself at `DIGEST_HOUR`
 - [ ] `/dropnow` with an empty queue sends one "queue is empty" alert (not repeated)
 - [ ] Set `DRY_RUN=false`, restart, `/dropnow`: post appears in the TEST channel
 - [ ] `/add https://example.com Open air on Sunday` is approved; `/add https://example.com/x vodka 5€` is flagged

@@ -1,6 +1,7 @@
 # Instructions for Claude Code
 
-1. Read `PROJECT_TRUTH.md` before any task. It wins over every other file.
+1. Read `PROJECT_TRUTH.md` before any task. It wins over every other file. Then `AGENT_BRIEF.md`.
+   For the daily routine and status reports, follow `CHIEF_OF_STAFF.md`.
 2. If a request conflicts with its section 2 (hard rules), stop and ask.
 3. Never put tokens or chat IDs in code. They belong in `.env.*` files, which git ignores.
 4. Never add code that saves a selfie (no download, no file_id in the DB, no logging of it).
@@ -12,4 +13,4 @@
 9. Small commits. Propose a plan before large changes.
 
 Layout: `berlin_nights/` (config, db, textutil, content_filter, captions, access,
-poster, gatekeeper, drops, scraper, backup, sources/), `tests/`, `deploy/`.
+poster, gatekeeper, drops, digest, scraper, backup, sources/), `tests/`, `deploy/`.

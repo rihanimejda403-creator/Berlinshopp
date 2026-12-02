@@ -84,6 +84,9 @@ class Settings:
     instagram_token: str
     instagram_user_id: str
 
+    # daily report (-1 = off)
+    digest_hour: int = 9
+
     def require(self, *names: str) -> None:
         missing = [n for n in names if getattr(self, n) in (None, "", frozenset())]
         if missing:
@@ -126,4 +129,5 @@ def load_settings(env_file: str | os.PathLike | None = None) -> Settings:
         http_user_agent=e("HTTP_USER_AGENT", "BerlinNightsBot/1.0 (+contact via website)"),
         instagram_token=e("INSTAGRAM_GRAPH_TOKEN", ""),
         instagram_user_id=e("INSTAGRAM_BUSINESS_ID", ""),
+        digest_hour=_int(e("DIGEST_HOUR"), 9),
     )

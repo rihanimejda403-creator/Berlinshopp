@@ -23,7 +23,7 @@ Queue statuses: `pending` (needs /approve) · `flagged` (content filter hit, rea
 ### Bot commands
 
 Poster bot (admins, private chat):
-`/status` · `/review` (cards with Approve / Skip buttons) · `/queue` · `/show <id>` · `/approve <id>` · `/skip <id>` · `/add <url> <text>` · `/dropnow` (posts the next channel item; not a group drop)
+`/status` · `/review` (cards with Approve / Skip buttons) · `/queue` · `/show <id>` · `/approve <id>` · `/skip <id>` · `/add <url> <text>` · `/dropnow` (posts the next channel item; not a group drop) · `/digest` (daily report now)
 
 Gatekeeper bot: users `/start` · `/invite`.
 Admins `/pending` · `/stats` · `/reset <id>` · `/ban <id>` · `/migrate` then `/migrate confirm`
@@ -53,6 +53,7 @@ Chosen with `BN_ENV_FILE`. **Never commit, print or paste these values anywhere.
 | `TEASER_EVERY_N_POSTS` | `0` | 0 = off. Turn on once the channel is established |
 | `TEASER_TEXT` | `Members area: request access here.` | Must pass the content filter |
 | `CHANNEL_SIGNATURE` | e.g. `Berlin Nights` | Shown under each post |
+| `DIGEST_HOUR` | `9` | Daily report to admins at this Berlin hour; `-1` = off |
 | `REQUIRE_SELFIE` | `true` | `false` if the GDPR check says drop it |
 | `INVITE_EXPIRE_MIN` | `15` | |
 | `INVITE_COOLDOWN_MIN` | `10` | Minimum gap between `/invite` links |
@@ -162,7 +163,7 @@ server one (otherwise Telegram returns "Conflict: terminated by other getUpdates
 
 | # | Task | Done when |
 |---|---|---|
-| 1 | Set up the venv, run `python -m pytest -q` | 43 passed |
+| 1 | Set up the venv, run `python -m pytest -q` | 48 passed |
 | 2 | Push to GitHub over SSH (`git push -u origin main`) | Code visible on Berlinshopp |
 | 3 | Walk the user through 3.1-3.4 with **test** bots. The user types the tokens into `.env.test` | `.env.test` filled, admins pressed /start |
 | 4 | Run both bots locally with `BN_ENV_FILE=.env.test` and go through `TESTING.md` sections 3-4 | All boxes ticked |

@@ -14,6 +14,7 @@ Admin commands (private chat with the bot):
   /skip <id>         never post an item
   /add <url> <text>  add an item by hand
   /dropnow           post the next approved item now
+  /digest            daily report now (also sent every day at DIGEST_HOUR)
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from telegram.constants import ParseMode
 from telegram.error import TelegramError
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-from . import content_filter
+from . import content_filter, digest
 from .captions import build_caption, make_summary
 from .common import admin_only, int_arg, setup_logging
 from .config import ConfigError, Settings, load_settings
@@ -268,11 +269,14 @@ def build_app(settings: Settings, db: Database) -> Application:
     for name, fn in [("start", cmd_start), ("help", cmd_start), ("status", cmd_status),
                      ("review", cmd_review), ("queue", cmd_queue), ("show", cmd_show),
                      ("approve", cmd_approve), ("skip", cmd_skip), ("add", cmd_add),
-                     ("dropnow", cmd_dropnow)]:
+                     ("dropnow", cmd_dropnow), ("digest", digest.cmd_digest)]:
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(on_review_button, pattern=r"^queue:(approve|skip):\d+$"))
     app.job_queue.run_repeating(post_job, interval=timedelta(minutes=settings.post_interval_min),
                                 first=timedelta(minutes=1), name="post")
+    if 0 <= settings.digest_hour <= 23:
+        app.job_queue.run_daily(digest.digest_job, time=digest.digest_time(settings.digest_hour),
+                                name="digest")
     return app
 
 

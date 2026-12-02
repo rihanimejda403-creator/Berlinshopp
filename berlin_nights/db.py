@@ -230,6 +230,11 @@ class Database:
         self.conn.execute("DELETE FROM review_messages WHERE telegram_id=?", (telegram_id,))
         return [(r[0], r[1]) for r in rows]
 
+    def scalar(self, sql: str, *params):
+        """First column of the first row (for counts)."""
+        row = self.conn.execute(sql, params).fetchone()
+        return row[0] if row else None
+
     # ------------------------------------------------------------------- kv
     def kv_get(self, key: str, default: str | None = None) -> str | None:
         row = self.conn.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()

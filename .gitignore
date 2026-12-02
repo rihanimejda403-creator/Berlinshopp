@@ -16,3 +16,6 @@ sources.toml
 
 # build artifacts
 *.tar.gz
+
+# chief of staff notes (local only)
+STATUS.md
