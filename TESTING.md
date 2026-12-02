@@ -4,7 +4,7 @@ Use test bots, a test channel, a test group and a second Telegram account only (
 Tick each box. Anything that fails: note what you did and what happened.
 
 ## 0. Unit tests
-- [ ] `python -m pytest -q` shows 48 passed
+- [ ] `python -m pytest -q` shows 60 passed
 
 ## 1. Setup
 - [ ] Two test bots from @BotFather; tokens in `.env.test` (never in chat or git)

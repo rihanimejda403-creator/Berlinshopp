@@ -19,3 +19,6 @@ sources.toml
 
 # chief of staff notes (local only)
 STATUS.md
+
+# website settings hold personal details (Impressum): server only
+site.env

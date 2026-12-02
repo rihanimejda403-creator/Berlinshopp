@@ -1,7 +1,7 @@
 # PROJECT TRUTH: Berlin Nights
 
 Single source of truth. If another file or a chat disagrees with this one, this file wins.
-Update it first whenever a decision changes. Last updated: 2026-12-02 (v5: code review fixes, daily report, chief of staff).
+Update it first whenever a decision changes. Last updated: 2026-12-02 (v6: website on the VPS, chief of staff on the VPS, Telegram check).
 
 ---
 
@@ -76,6 +76,9 @@ The seller is a normal human Telegram account, not a bot.
 
 **Hosting:** one VPS (Germany, Ubuntu 24.04, 2 GB RAM, around 4-8 EUR/month).
 systemd keeps both bots alive, cron runs the scraper, SQLite holds the data with a daily backup.
+The same VPS serves the landing site **berlindelivery.shop** (nginx + Let's Encrypt) and runs the
+**chief of staff** (Claude Code as a read-only user `cos`: daily report + 15-minute health alerts on Telegram).
+Setup: `VPS_SETUP.md`.
 
 ## 4. Resilience and recovery
 
@@ -100,7 +103,7 @@ separate chats, so a ban on the channel does not remove the group or its members
 
 ## 5. Current state
 
-Rebuilt from scratch on 2026-12-01. 48 unit tests pass. Nothing has run against real Telegram yet.
+Rebuilt from scratch on 2026-12-01. 60 unit tests pass. Nothing has run against real Telegram yet.
 
 | File | Status |
 |---|---|
@@ -114,7 +117,10 @@ Rebuilt from scratch on 2026-12-01. 48 unit tests pass. Nothing has run against 
 | `berlin_nights/db.py`, `config.py` | Shared SQLite storage (`media_queue`, `applications`, `review_messages`, `kv`, `group_drops`) and settings loader (two tokens) |
 | `berlin_nights/backup.py`, `deploy/` | Backup, systemd units, crontab, logrotate, recovery runbook. `update.sh` rolls back by itself if server tests fail. `deploy/vps.ps1`: laptop -> VPS (SSH setup, install, server `.env` edit, deploy, status, logs). `deploy/CLAUDE_DEPLOY.md`: step-by-step first deploy for Claude Code (Hostinger VPS, test bots first) |
 | `tests/` | Dedup, captions, filter, invite logic, parsers, bot flows with a fake bot |
-| `landing.html` | Not rebuilt yet (phase 7) |
+| `site/`, `deploy/site.sh`, `deploy/nginx/`, `berlin_nights/site_render.py` | Landing page, Impressum, privacy (draft) for berlindelivery.shop. Personal details only in the server's `/etc/berlin-nights/site.env`. No cookies, no tracking, IP-free access logs |
+| `deploy/cos/` | Chief of staff on the VPS: `collect.sh` (facts), `run.sh` (report via Claude Code / health check), `cos` command, systemd timers |
+| `berlin_nights/telegram_check.py`, `notify.py`, `retention.py`, `deploy/tg.sh` | Telegram setup check and ID finder; admin messages with bot fallback; deletes rejected/unfinished requests after 90 days (privacy policy) |
+| `VPS_SETUP.md` | One guide: DNS, install from git, Telegram, website, chief of staff |
 
 Not started: real sources, website, Impressum and privacy pages, live Telegram testing.
 
@@ -127,7 +133,7 @@ Not started: real sources, website, Impressum and privacy pages, live Telegram t
 4b. ~~**Menu drops**~~ Done in code (gatekeeper `/drop`). Test with the test group in phase 5.
 5. **Gatekeeper test:** full flow on a second account (consent, selfie, approve, invite, join, `/invite`, `/reset`), plus menu drops (`TESTING.md` 4b).
 6. **Content soak test:** 24-48 hours on the test channel with manual review of each post.
-7. **Website:** landing page, event calendar, guides, Impressum, privacy policy.
+7. **Website:** landing page, Impressum and privacy draft done in code (`site/`). Legal review, event calendar and guides open.
 8. **Deploy:** VPS, systemd for both bots, cron for the scraper, backups, alerts (files ready in `deploy/`).
 9. **Go live:** swap to the live tokens and chat IDs. Start at low volume.
 10. **Growth:** free channels first, then a small Telegram Ads test (see section 8).
@@ -175,7 +181,7 @@ Findings checked in Dec 2026, to be re-verified before spending:
 
 | Decision | Status |
 |---|---|
-| Names for channel, bots, website and domain | Open |
+| Names for channel, bots, website and domain | Domain: **berlindelivery.shop** (owner's decision, 2026-12-02; note: the name sounds like a shop, so check it against rules 1-2 and ad reviews). Channel and bot names open |
 | First scraper sources (events, news, clubs) | Open. User to supply public Telegram channels and Instagram accounts |
 | Instagram access (Meta app + own Business account for the Graph API) | Open |
 | LLM for captions or plain templates | Plain template for now; LLM optional |

@@ -1,0 +1,8 @@
+[Unit]
+Description=Berlin Nights chief of staff: daily report
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/berlin-nights/deploy/cos/run.sh report
+TimeoutStartSec=600

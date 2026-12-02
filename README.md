@@ -1,5 +1,7 @@
 # Berlin Nights
 
+**Server setup in one guide: [`VPS_SETUP.md`](VPS_SETUP.md)** (bots, website berlindelivery.shop, chief of staff).
+
 Two Telegram bots and a scraper. Read `PROJECT_TRUTH.md` first; it wins over this file.
 
 | Part | Run | Job |

@@ -9,6 +9,7 @@ Counts only: no names, usernames or message text (rule 4).
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -139,3 +140,19 @@ async def cmd_digest(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 
 def digest_time(hour: int) -> time:
     return time(hour=hour, minute=0, tzinfo=BERLIN)
+
+
+def plain(text: str) -> str:
+    return re.sub(r"</?[a-z]+>", "", text)
+
+
+def main() -> int:
+    """Print today's numbers as plain text (used by the chief of staff)."""
+    from .config import load_settings
+    settings = load_settings()
+    print(plain(build_digest(Database(settings.db_path), settings, datetime.now(timezone.utc))))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

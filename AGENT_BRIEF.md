@@ -4,7 +4,8 @@ Hand-off for the coding agent working in this folder. Read `PROJECT_TRUTH.md` fi
 over this file), then `CLAUDE.md`, then this file.
 
 Repo: `git@github.com:rihanimejda403-creator/Berlinshopp.git` (private, branch `main`)
-Server: Hostinger VPS KVM 1, Ubuntu 24.04, code in `/opt/berlin-nights`
+Server: Hostinger VPS KVM 1, Ubuntu 24.04, code in `/opt/berlin-nights`. Website: https://berlindelivery.shop
+Full server setup (DNS, install, Telegram, website, chief of staff): **`VPS_SETUP.md`**
 
 ---
 
@@ -163,7 +164,7 @@ server one (otherwise Telegram returns "Conflict: terminated by other getUpdates
 
 | # | Task | Done when |
 |---|---|---|
-| 1 | Set up the venv, run `python -m pytest -q` | 48 passed |
+| 1 | Set up the venv, run `python -m pytest -q` | 60 passed |
 | 2 | Push to GitHub over SSH (`git push -u origin main`) | Code visible on Berlinshopp |
 | 3 | Walk the user through 3.1-3.4 with **test** bots. The user types the tokens into `.env.test` | `.env.test` filled, admins pressed /start |
 | 4 | Run both bots locally with `BN_ENV_FILE=.env.test` and go through `TESTING.md` sections 3-4 | All boxes ticked |

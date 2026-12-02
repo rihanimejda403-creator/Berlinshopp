@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Chief of staff command (installed to /usr/local/bin/cos).
+set -euo pipefail
+COS=/opt/berlin-nights/deploy/cos
+STATE=/var/lib/berlin-cos
+CLAUDE=/home/cos/.local/bin/claude
+need_root() { [ "$(id -u)" -eq 0 ] || { echo "Use: sudo cos $*"; exit 1; }; }
+
+case "${1:-help}" in
+  report) need_root report; bash "$COS/run.sh" report; echo "Sent. Saved in $STATE/reports/" ;;
+  check)  need_root check; rm -f "$STATE/last_check"; bash "$COS/run.sh" check; echo "Checked (a message is sent if anything is wrong)." ;;
+  facts)  need_root facts; bash "$COS/collect.sh" | tee "$STATE/facts.txt" >/dev/null; chown cos:cos "$STATE/facts.txt"; cat "$STATE/facts.txt" ;;
+  last)   need_root last; f=$(ls -1t "$STATE"/reports/*.md 2>/dev/null | head -1); [ -n "$f" ] && cat "$f" || echo "No report yet: sudo cos report" ;;
+  chat)
+    need_root chat
+    bash "$COS/collect.sh" > "$STATE/facts.txt" 2>&1; chown cos:cos "$STATE/facts.txt"; chmod 600 "$STATE/facts.txt"
+    cd "$STATE"
+    exec sudo -u cos -H bash -c 'set -a; [ -f ~/.cos.env ] && . ~/.cos.env; set +a; cd /var/lib/berlin-cos;
+      exec ~/.local/bin/claude --tools "Read,Grep,Glob" --add-dir /opt/berlin-nights \
+        --append-system-prompt "$(cat /opt/berlin-nights/deploy/cos/chat-prompt.md)"' ;;
+  login)
+    need_root login
+    echo "1) A link appears: open it, log in to your Claude account, paste the code back here."
+    echo "2) Copy the long token it prints (starts with sk-ant-oat)."
+    sudo -u cos -H "$CLAUDE" setup-token
+    echo; echo "3) Now paste the token into the file that opens, after CLAUDE_CODE_OAUTH_TOKEN="
+    read -rp "   Press Enter to open the editor..."
+    f=/home/cos/.cos.env
+    [ -f "$f" ] || printf 'CLAUDE_CODE_OAUTH_TOKEN=\n' > "$f"
+    chown cos:cos "$f"; chmod 600 "$f"
+    sudo -u cos -H nano "$f"
+    echo "Saved. Test it: sudo cos report" ;;
+  *)
+    cat <<'TXT'
+Chief of staff (Berlin Nights)
+  sudo cos report   write today's report now and send it to Telegram
+  sudo cos check    run the quick health check now
+  sudo cos last     show the last report
+  sudo cos facts    show the raw server facts
+  sudo cos chat     talk to the chief of staff (read-only; Ctrl+D to leave)
+  sudo cos login    connect it to your Claude account (once)
+Automatic: report every day 08:30 Berlin, health check every 15 min (alerts on change only).
+TXT
+    ;;
+esac

@@ -25,10 +25,17 @@ if ! (cd "$APP" && as_svc .venv/bin/python -m pytest -q -p no:cacheprovider); th
 fi
 
 cp "$APP"/deploy/systemd/*.service /etc/systemd/system/
+if [ -x /usr/local/bin/cos ]; then   # chief of staff installed: refresh its command and timers
+  install -m 755 "$APP/deploy/cos/cos" /usr/local/bin/cos
+  cp "$APP"/deploy/cos/berlin-cos-*.service "$APP"/deploy/cos/berlin-cos-*.timer /etc/systemd/system/
+fi
 systemctl daemon-reload
 as_svc crontab "$APP/deploy/crontab"
 install -m 644 "$APP/deploy/logrotate" /etc/logrotate.d/berlin-nights
 chmod +x "$APP/deploy/"*.sh
 systemctl restart berlin-nights-poster berlin-nights-gatekeeper
+if [ -f /etc/berlin-nights/site.env ]; then   # website installed: re-render pages from the new code
+  bash "$APP/deploy/site.sh" --render || echo "WARNING: website re-render failed (bots are updated)"
+fi
 sleep 3
 systemctl --no-pager --lines=0 status berlin-nights-poster berlin-nights-gatekeeper

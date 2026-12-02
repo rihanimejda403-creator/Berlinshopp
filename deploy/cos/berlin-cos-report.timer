@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily chief of staff report (08:30 Berlin)
+
+[Timer]
+OnCalendar=*-*-* 08:30:00 Europe/Berlin
+Persistent=true
+
+[Install]
+WantedBy=timers.target
