@@ -72,6 +72,8 @@ switch ($Command) {
     "install" {
         Assert-Ssh
         $repo = (git -C $Root remote get-url origin).Trim()
+        # The laptop may use an ~/.ssh/config alias (git@github.com-xyz:...); the server only knows github.com
+        $repo = $repo -replace '^git@github\.com-[^:]+:', 'git@github.com:'
         scp (Join-Path $Root "deploy/install.sh") "${HostAlias}:~/install.sh"
         if ($LASTEXITCODE -ne 0) { throw "scp failed" }
         Invoke-Remote "sudo bash ~/install.sh $repo"

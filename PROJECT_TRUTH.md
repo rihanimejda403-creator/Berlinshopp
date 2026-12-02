@@ -110,7 +110,7 @@ Rebuilt from scratch on 2026-12-01. 39 unit tests pass. Nothing has run against 
 | `berlin_nights/scraper.py` + `sources/` | RSS, public Telegram channels (`t.me/s`), Instagram Graph API. robots.txt check, dedup by normalised URL, age limit |
 | `berlin_nights/content_filter.py` | Rule 1 guard: flags alcohol, vape, adult, drug and sales wording for manual review |
 | `berlin_nights/db.py`, `config.py` | Shared SQLite storage (`media_queue`, `applications`, `review_messages`, `kv`, `group_drops`) and settings loader (two tokens) |
-| `berlin_nights/backup.py`, `deploy/` | Backup, systemd units, crontab, logrotate, recovery runbook. `update.sh` rolls back by itself if server tests fail. `deploy/vps.ps1`: laptop -> VPS (SSH setup, install, server `.env` edit, deploy, status, logs) |
+| `berlin_nights/backup.py`, `deploy/` | Backup, systemd units, crontab, logrotate, recovery runbook. `update.sh` rolls back by itself if server tests fail. `deploy/vps.ps1`: laptop -> VPS (SSH setup, install, server `.env` edit, deploy, status, logs). `deploy/CLAUDE_DEPLOY.md`: step-by-step first deploy for Claude Code (Hostinger VPS, test bots first) |
 | `tests/` | Dedup, captions, filter, invite logic, parsers, bot flows with a fake bot |
 | `landing.html` | Not rebuilt yet (phase 7) |
 
