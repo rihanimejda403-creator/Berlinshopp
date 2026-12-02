@@ -75,7 +75,7 @@ public CHANNEL  <- poster bot posts (admin: Post messages)
       |  teaser button -> t.me/<gatekeeper>?start=channel
 GATEKEEPER BOT (private chat) -> consent -> selfie -> admin decision
       |  single-use invite link
-private GROUP (marketplace) <- gatekeeper bot is admin (Invite users, Ban users, Post: menu drops)
+private GROUP (marketplace) <- gatekeeper bot is admin (Invite users, Ban users)
 ```
 The channel and the group are separate chats. A ban on one does not touch the other.
 A member who has joined stays in the group after their link expires.
@@ -97,8 +97,8 @@ Do this twice: once with **test** bots/chats (`.env.test`), later with the **liv
 ### 3.3 Private marketplace group
 1. New Group → Group type **Private**. The ID must start with `-100` (a supergroup).
    If it doesn't, set "Chat history for new members" to Visible; that upgrades it.
-2. Administrators → Add admin → gatekeeper bot → **Invite users via link**, **Ban users** and
-   **Post messages** (for menu drops) on.
+2. Administrators → Add admin → gatekeeper bot → **Invite users via link** and **Ban users** on.
+   (Groups have no "Post messages" right; admins can always post, which covers menu drops.)
 3. Permissions → **Add users: off** for members (otherwise members can add people around the vetting).
 4. **Restrict saving content: on** (blocks forwarding and saving, rule 10).
 5. Invite links → revoke the primary link. Only the bot hands out links.
@@ -162,7 +162,7 @@ server one (otherwise Telegram returns "Conflict: terminated by other getUpdates
 
 | # | Task | Done when |
 |---|---|---|
-| 1 | Set up the venv, run `python -m pytest -q` | 39 passed |
+| 1 | Set up the venv, run `python -m pytest -q` | 43 passed |
 | 2 | Push to GitHub over SSH (`git push -u origin main`) | Code visible on Berlinshopp |
 | 3 | Walk the user through 3.1-3.4 with **test** bots. The user types the tokens into `.env.test` | `.env.test` filled, admins pressed /start |
 | 4 | Run both bots locally with `BN_ENV_FILE=.env.test` and go through `TESTING.md` sections 3-4 | All boxes ticked |

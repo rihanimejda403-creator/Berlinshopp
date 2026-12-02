@@ -26,6 +26,7 @@ from .sources import Item, Robots, SourceError, load_sources
 from .textutil import clean_text, normalize_url
 
 log = logging.getLogger("scraper")
+MAX_TITLE = 150
 
 
 @dataclass
@@ -47,7 +48,7 @@ def queue_item(db: Database, item: Item, settings: Settings, *, now: datetime,
         report.duplicates += 1
         return
 
-    title = clean_text(item.title) if item.title else None
+    title = clean_text(item.title)[:MAX_TITLE].strip() if item.title else None
     summary = make_summary(item.text, title=title, max_chars=settings.summary_max_chars)
     if not summary and not title:
         return
@@ -88,7 +89,11 @@ def run(settings: Settings, db: Database, sources: list, client: httpx.Client,
             log.error("%s: %s", src.name, e)
             continue
         for item in items:
-            queue_item(db, item, settings, now=now, report=report, dry_run=dry_run)
+            try:
+                queue_item(db, item, settings, now=now, report=report, dry_run=dry_run)
+            except ValueError as e:  # e.g. caption too long: skip this item, keep the run going
+                report.errors.append(f"{src.name}: {item.url}: {e}")
+                log.error("%s: %s: %s", src.name, item.url, e)
     return report
 
 

@@ -22,7 +22,7 @@ Start Claude Code in the repo folder and say:
 
 | Name | Value |
 |---|---|
-| VPS IP | `179.67.223.234` |
+| VPS IP | Not in the repo. On the laptop: `ssh -G berlin-vps \| findstr /b hostname` (or ask the user). Write it as `<VPS_IP>` below |
 | Root login key | `~/.ssh/id_ed25519_berlin_vps` |
 | Repo URL (server side) | `git@github.com:rihanimejda403-creator/Berlinshopp.git` |
 | Repo URL (laptop side) | `git@github.com-rihani:rihanimejda403-creator/Berlinshopp.git` (alias in `~/.ssh/config`) |
@@ -31,7 +31,7 @@ Start Claude Code in the repo folder and say:
 Shorthand used below:
 
 ```
-ROOT = ssh -i ~/.ssh/id_ed25519_berlin_vps -o BatchMode=yes -o ConnectTimeout=15 root@179.67.223.234
+ROOT = ssh -i ~/.ssh/id_ed25519_berlin_vps -o BatchMode=yes -o ConnectTimeout=15 root@<VPS_IP>
 ```
 
 ---
@@ -58,11 +58,11 @@ The laptop has an old host key for this IP in `~/.ssh/known_hosts`, so SSH refus
    and paste the `SHA256:...` value. Expected: `SHA256:V3pkmmCUGG0DmstdkbRJqhvLr4fLKMDQ/6dIOfd77ak`.
 2. Only if the user's value matches:
    ```
-   ssh-keygen -R 179.67.223.234
-   ssh-keyscan -t ed25519 179.67.223.234 | ssh-keygen -lf -
+   ssh-keygen -R <VPS_IP>
+   ssh-keyscan -t ed25519 <VPS_IP> | ssh-keygen -lf -
    ```
    The scanned fingerprint must equal the user's value. If it doesn't: **STOP**, don't connect.
-   If it does, add it: `ssh-keyscan -t ed25519 179.67.223.234 >> ~/.ssh/known_hosts`.
+   If it does, add it: `ssh-keyscan -t ed25519 <VPS_IP> >> ~/.ssh/known_hosts`.
 3. Test: `ROOT "whoami; lsb_release -ds"` must print `root` and `Ubuntu 24.04...`.
    If it says `Permission denied (publickey)`: **STOP**. The public key
    `~/.ssh/id_ed25519_berlin_vps.pub` must be added for root (hPanel → VPS → SSH keys).
@@ -70,7 +70,7 @@ The laptop has an old host key for this IP in `~/.ssh/known_hosts`, so SSH refus
 ## Step 3: Install the app
 
 1. Copy the installer:
-   `scp -i ~/.ssh/id_ed25519_berlin_vps -o BatchMode=yes deploy/install.sh root@179.67.223.234:/root/install.sh`
+   `scp -i ~/.ssh/id_ed25519_berlin_vps -o BatchMode=yes deploy/install.sh root@<VPS_IP>:/root/install.sh`
 2. Run it: `ROOT "bash /root/install.sh git@github.com:rihanimejda403-creator/Berlinshopp.git"`
    (root needs no sudo; the script is safe to run again).
 3. If it exits with code 2, it printed a **deploy key**. **STOP.** The user adds it on GitHub:
@@ -86,7 +86,7 @@ The laptop has an old host key for this IP in `~/.ssh/known_hosts`, so SSH refus
    ```
 2. **STOP.** The user runs this themselves (the `!` prefix runs it in their terminal):
    ```
-   ! ssh -t -i ~/.ssh/id_ed25519_berlin_vps root@179.67.223.234 "sudo -u berlin nano /opt/berlin-nights/.env"
+   ! ssh -t -i ~/.ssh/id_ed25519_berlin_vps root@<VPS_IP> "sudo -u berlin nano /opt/berlin-nights/.env"
    ```
    Tell them: use the **TEST** bot tokens and test chat IDs (rule 8), keep `DRY_RUN=true`,
    keep `AUTO_APPROVE=false`. Save with Ctrl+O, Enter, Ctrl+X.
@@ -115,7 +115,7 @@ The laptop has an old host key for this IP in `~/.ssh/known_hosts`, so SSH refus
    ROOT "id deploy || adduser --disabled-password --gecos '' deploy; usermod -aG sudo deploy; install -d -m 700 -o deploy -g deploy /home/deploy/.ssh; install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys"
    ```
    The user sets its sudo password themselves:
-   `! ssh -t -i ~/.ssh/id_ed25519_berlin_vps root@179.67.223.234 passwd deploy`
+   `! ssh -t -i ~/.ssh/id_ed25519_berlin_vps root@<VPS_IP> passwd deploy`
 2. Test: `ssh -o BatchMode=yes berlin-vps whoami` must print `deploy`.
 3. Only after step 6.2 works, turn off password logins and root login
    (AGENT_BRIEF section 4). Write a drop-in instead of editing the main file:

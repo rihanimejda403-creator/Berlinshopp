@@ -12,4 +12,4 @@
 9. Small commits. Propose a plan before large changes.
 
 Layout: `berlin_nights/` (config, db, textutil, content_filter, captions, access,
-poster, gatekeeper, scraper, backup, sources/), `tests/`, `deploy/`.
+poster, gatekeeper, drops, scraper, backup, sources/), `tests/`, `deploy/`.

@@ -100,7 +100,7 @@ separate chats, so a ban on the channel does not remove the group or its members
 
 ## 5. Current state
 
-Rebuilt from scratch on 2026-12-01. 39 unit tests pass. Nothing has run against real Telegram yet.
+Rebuilt from scratch on 2026-12-01. 43 unit tests pass. Nothing has run against real Telegram yet.
 
 | File | Status |
 |---|---|

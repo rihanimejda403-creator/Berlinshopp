@@ -10,8 +10,8 @@ review chat with protect_content (no forwarding/saving), and deletes every copy,
 plus the applicant's original, as soon as an admin decides. Only the Telegram
 ID, status and timestamps go into the database.
 
-The bot must be an admin of the marketplace group with "Invite users",
-"Ban users" and (for menu drops) "Post messages" rights. Admins must press
+The bot must be an admin of the marketplace group with "Invite users" and
+"Ban users" rights (admins can always post, so menu drops need nothing extra). Admins must press
 /start on this bot once. Menu drops: see drops.py.
 
 User commands:  /start  /invite
@@ -258,7 +258,13 @@ async def cmd_invite(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     if wait:
         await update.message.reply_text(f"Please wait {wait} min before asking for a new link.")
         return
-    await send_invite(context.bot, s, db, uid)
+    try:
+        await send_invite(context.bot, s, db, uid)
+    except TelegramError as e:
+        log.error("invite link for %s failed: %s", uid, e)
+        await update.message.reply_text("Couldn't create a link right now. The admins have been told; try again later.")
+        await notify_reviewers(context.bot, s, f"⚠️ /invite for <code>{uid}</code> failed: {escape(str(e))}. "
+                                               "Is the bot still an admin with 'Invite users' in the group?")
 
 
 # ------------------------------------------------------------ admin review
@@ -442,6 +448,9 @@ def main() -> None:
     except ConfigError as e:
         raise SystemExit(str(e))
     db = Database(settings.db_path)
+    stuck = db.recover_interrupted_drops()
+    if stuck:
+        log.warning("%d drop(s) were interrupted mid-send; marked failed (see /drops)", stuck)
     log.info("gatekeeper starting (selfie step %s)", "on" if settings.require_selfie else "off")
     build_app(settings, db).run_polling(allowed_updates=["message", "callback_query", "chat_member"])
 

@@ -272,6 +272,14 @@ class Database:
             "WHERE id=? AND status IN ('draft','scheduled','failed')", (by, drop_id))
         return cur.rowcount == 1
 
+    def recover_interrupted_drops(self) -> int:
+        """After a restart: drops left in 'sending' may or may not have reached the group.
+        Mark them failed so an admin checks the group and re-posts by hand if needed."""
+        return self.conn.execute(
+            "UPDATE group_drops SET status='failed', "
+            "error='interrupted by a restart: check the group before posting again' "
+            "WHERE status='sending'").rowcount
+
     def due_drops(self, now_utc_iso: str) -> list[int]:
         return [r[0] for r in self.conn.execute(
             "SELECT id FROM group_drops WHERE status='scheduled' AND scheduled_at<=? ORDER BY scheduled_at",

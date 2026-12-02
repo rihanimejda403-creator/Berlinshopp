@@ -4,12 +4,12 @@ Use test bots, a test channel, a test group and a second Telegram account only (
 Tick each box. Anything that fails: note what you did and what happened.
 
 ## 0. Unit tests
-- [ ] `python -m pytest -q` shows 39 passed
+- [ ] `python -m pytest -q` shows 43 passed
 
 ## 1. Setup
 - [ ] Two test bots from @BotFather; tokens in `.env.test` (never in chat or git)
 - [ ] Test channel: poster bot is admin with "Post messages"
-- [ ] Test group (private supergroup): gatekeeper bot is admin with "Invite users via link", "Ban users" and "Post messages"
+- [ ] Test group (private supergroup): gatekeeper bot is admin with "Invite users via link" and "Ban users"
 - [ ] `CHANNEL_ID`, `MARKET_CHAT_ID`, `ADMIN_IDS` filled in; `DRY_RUN=true`
 - [ ] Admin account pressed `/start` on both bots
 
