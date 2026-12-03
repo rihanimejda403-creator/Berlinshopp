@@ -1,7 +1,15 @@
 # PROJECT TRUTH: Berlin Nights
 
 Single source of truth. If another file or a chat disagrees with this one, this file wins.
-Update it first whenever a decision changes. Last updated: 2026-12-02 (v6: website on the VPS, chief of staff on the VPS, Telegram check).
+Update it first whenever a decision changes. Last updated: 2026-12-03 (v7: two new bots, Menu
+Drop bot and Ordering bot, added additively; gatekeeper kept, not deleted).
+
+**v7 correction:** a draft spec (`marketplace-bots/PROJECT_TRUTH.md` v4, on an unmerged branch)
+proposed deleting the gatekeeper bot and its selfie vetting, and merging menu-drops and
+ordering into one "Market bot". The owner rejected that. What is actually being added: the
+**Menu Drop bot** and the **Ordering bot**, as two new, separate bots, alongside the Poster bot
+and the Gatekeeper bot — both of which stay exactly as they are. The gatekeeper bot is
+currently **deactivated** (per the owner) but its code and systemd unit are **not deleted**.
 
 ---
 
@@ -12,9 +20,21 @@ A Berlin nightlife media brand on Telegram, with a private marketplace behind it
 - **Public channel (the funnel):** automated nightlife content (news, club and event
   info, street party mood) posted on a schedule. Strictly clean. Nothing sold here.
 - **Website:** a clean landing page and an SEO event and guide site that sends visitors to the channel.
-- **Private marketplace group (the business):** free to join, vetted manually.
-  Promos for techno/BDSM-style clothing, toys, and age-restricted items (alcohol, vapes)
-  are posted here. Orders go through the seller profile. Payment is on delivery, with an ID check.
+- **Private marketplace group (the business):** free to join, vetted manually by the
+  gatekeeper bot (currently deactivated, kept in place). Promos for techno/BDSM-style clothing,
+  toys, and age-restricted items (alcohol, vapes) are posted here.
+- **Menu Drop bot (new, additive):** an admin/seller inputs a menu into the bot's own chat; the
+  bot reformats it into an eye-catching, styled post (fixed template for v1, LLM optional
+  later) and drops it into the private marketplace group on a schedule (15-minute cadence,
+  reusing the project's existing menu-drop design — the gatekeeper's manual/scheduled `/drop`
+  stays as-is and independent; this is a second, automated drop mechanism alongside it, not a
+  replacement).
+- **Ordering bot (new, additive):** a customer taps Order under a Menu Drop bot post; the bot
+  holds the order, posts it into the linked driver's own chat with the bot, the driver replies
+  with a price and delivery time, the bot relays that back to the customer for approval, and on
+  approval shares the customer's exact location with the accepted driver only (never
+  username/phone directly — always through the bot's relay). Location is deleted after the
+  retention window. Payment is on delivery, with an ID check.
 - **Monetization:** product sales only. No membership fee for now (a paid VIP tier is a possible later add-on).
 
 ## 2. Hard rules (never break)
@@ -39,6 +59,9 @@ A Berlin nightlife media brand on Telegram, with a private marketplace behind it
 9. **Legal pages exist:** Impressum and privacy policy are on the website before launch.
 10. **Group hygiene:** no explicit material in the marketplace group, no sharing of invite
     links, and anyone who leaks access is banned. Reports are the main way groups get shut down.
+11. **Never delete or replace the gatekeeper bot.** It is currently deactivated, not deleted.
+    New bots (Menu Drop, Ordering) never duplicate its consent/selfie/vetting/invite flow and
+    never share state with it — they run independently, side by side.
 
 ## 3. Architecture
 
@@ -57,22 +80,36 @@ Sources (RSS / Instagram Graph API / public Telegram channels)
                          |
                   website / ads / social
                          |
-   GATEKEEPER BOT <---- teaser link / website "Members access"
+   GATEKEEPER BOT <---- teaser link / website "Members access"  [currently deactivated]
         |  consent -> selfie -> admin approve/reject
         v
    single-use invite ----> private marketplace group
-                                   |
-                         seller (human profile) -> delivery, ID check, cash
+                                   |                 ^
+                         seller (human profile)      |
+                                   |         (admin/seller input)
+                            delivery, ID check, cash  |
+                                   |            MENU DROP BOT
+                                   |            posts styled menu, every 15 min
+                                   |                  |
+                                   |            Order button (deep link)
+                                   v                  v
+                              ORDERING BOT: holds order -> driver's chat (price, time)
+                                   -> relay price/time to customer -> approval
+                                   -> exact location shared with accepted driver only
 ```
 
-**Two bots, two tokens, two processes:**
+**Four bots, four tokens, four processes:**
 
 | Bot | Job | Why separate |
 |---|---|---|
 | Poster bot | Posts queue items to the public channel, runs the teaser | If Telegram restricts it, the marketplace survives |
-| Gatekeeper bot | Consent, selfie, admin approval, invite links, recovery messages | Holds the member vetting flow, no public posting |
+| Gatekeeper bot | Consent, selfie, admin approval, invite links, recovery messages. Currently deactivated, kept in place | Holds the member vetting flow, no public posting |
+| Menu Drop bot (new) | Admin/seller inputs a menu; bot formats it and drops it into the private group on a schedule | Admin-facing, never talks to customers or drivers; independent of the gatekeeper |
+| Ordering bot (new) | Customer order -> driver price/time offer -> customer approval -> location shared with accepted driver only | Customer/driver-facing; relies on live group membership, not its own vetting flow |
 
-The seller is a normal human Telegram account, not a bot.
+The seller is a normal human Telegram account, not a bot. The Menu Drop and Ordering bots
+share their own SQLite tables (not the gatekeeper's `applications` table) and never call the
+gatekeeper's API or override its behavior.
 
 **Hosting:** one VPS (Germany, Ubuntu 24.04, 2 GB RAM, around 4-8 EUR/month).
 systemd keeps both bots alive, cron runs the scraper, SQLite holds the data with a daily backup.
@@ -121,8 +158,10 @@ Rebuilt from scratch on 2026-12-01. 60 unit tests pass. Nothing has run against 
 | `deploy/cos/` | Chief of staff on the VPS: `collect.sh` (facts), `run.sh` (report via Claude Code / health check), `cos` command, systemd timers |
 | `berlin_nights/telegram_check.py`, `notify.py`, `retention.py`, `deploy/tg.sh` | Telegram setup check and ID finder; admin messages with bot fallback; deletes rejected/unfinished requests after 90 days (privacy policy) |
 | `VPS_SETUP.md` | One guide: DNS, install from git, Telegram, website, chief of staff |
+| `marketplace-bots/` (new, additive, not yet deployed) | Menu Drop bot (`src/menu_bot/`) and Ordering bot (`src/order_bot/`), adapted from an unmerged branch that wrongly proposed removing the gatekeeper. That access/consent/join-approval/recovery code has been stripped out (it duplicated the gatekeeper and its `/migrate`); the order/driver-offer/relay/cleanup machinery is unchanged. 76 passed, 1 skipped against a fake Telegram bot. Not yet run against real Telegram, not yet deployed, not merged into `berlin_nights/`'s package layout |
 
-Not started: real sources, website, Impressum and privacy pages, live Telegram testing.
+Not started: real sources, website, Impressum and privacy pages, live Telegram testing (poster
+and gatekeeper); real-Telegram testing and VPS deployment of the Menu Drop and Ordering bots.
 
 ## 6. Build phases (in order)
 
@@ -137,6 +176,10 @@ Not started: real sources, website, Impressum and privacy pages, live Telegram t
 8. **Deploy:** VPS, systemd for both bots, cron for the scraper, backups, alerts (files ready in `deploy/`).
 9. **Go live:** swap to the live tokens and chat IDs. Start at low volume.
 10. **Growth:** free channels first, then a small Telegram Ads test (see section 8).
+11. **Menu Drop bot + Ordering bot (new, additive):** code adapted and unit-tested (fake bot).
+    NEXT: real-Telegram test against test bots/test chats (never the live group), confirm
+    coexistence with the gatekeeper's existing `/drop`, then VPS deployment — none of this
+    touches the live poster/gatekeeper or live group without a separate go-ahead.
 
 ## 7. Testing and operations
 
@@ -191,6 +234,11 @@ Findings checked in Dec 2026, to be re-verified before spending:
 | Who the admins and second owner are | Open |
 | Where off-server backups are stored | Open (`BACKUP_REMOTE`) |
 | Paid VIP tier later | Parked |
+| Menu Drop bot drop schedule (15 min, reused from the branch design) | Proposed, to confirm against actual usage once live |
+| Ordering bot: offer timeout / backup driver | Proposed: 3 min, 1 backup |
+| Ordering bot: location/photo retention window | Proposed: 24 hours |
+| Driver account linking (how a driver is tied to a menu) | Open — flagged to berlino-agent as the one thing that needs an explicit decision before go-live, since it touches money and access |
+| Whether gatekeeper being "deactivated" means the systemd service is stopped, or just paused in some other way | Open — could not confirm via VPS (SSH blocked, see below); ask the owner or check once SSH access is restored |
 
 ## 11. How to work with this file
 
