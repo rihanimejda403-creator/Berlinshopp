@@ -1,54 +1,608 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${SITE_NAME} · Berlin nightlife on Telegram</title>
-  <meta name="description" content="Club nights, open airs and Berlin's party news, every day on Telegram.">
-  <link rel="canonical" href="https://${SITE_DOMAIN}/">
-  <meta property="og:title" content="${SITE_NAME}">
-  <meta property="og:description" content="Club nights, open airs and Berlin's party news, every day on Telegram.">
-  <meta property="og:url" content="https://${SITE_DOMAIN}/">
-  <meta name="theme-color" content="#0b0b10">
-  <link rel="stylesheet" href="/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BerlinDelivery.shop — Everything Delivered in Minutes, All Around Berlin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              green: '#2A7B14',
+              greenLight: '#3BA61D',
+              yellow: '#FCD12A',
+              orange: '#F2561D',
+              ice: '#E6F0FA',
+              telegram: '#229ED9',
+              pink: '#FF3B8D',
+              mint: '#D9FFF5',
+            }
+          },
+          animation: {
+            'float': 'float 4s ease-in-out infinite',
+            'float-delayed': 'float 4s ease-in-out 2s infinite',
+            'pulse-soft': 'pulseSoft 3s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-10px)' },
+            },
+            pulseSoft: {
+              '0%, 100%': { transform: 'scale(1)' },
+              '50%': { transform: 'scale(1.04)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .light-party-surface {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(255, 59, 141, 0.14), transparent 44%),
+        radial-gradient(circle at 88% 20%, rgba(34, 158, 217, 0.16), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(252, 209, 42, 0.18), transparent 48%),
+        linear-gradient(135deg, #FFFFFF 0%, #F4FAFF 52%, #FFF5FA 100%);
+    }
+    .soft-rainbow-shadow {
+      box-shadow:
+        0 20px 50px -12px rgba(255, 59, 141, 0.14),
+        0 10px 30px -10px rgba(34, 158, 217, 0.14);
+    }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #F8FAFC; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
 </head>
-<body>
-  <header class="hero">
-    <div class="wrap">
-      <div class="brand">${SITE_NAME}</div>
-      <h1>Berlin <span>after dark.</span></h1>
-      <p class="lead">Club nights, open airs and the city's party news. Picked every day and posted to one Telegram channel.</p>
-      <a class="btn" href="${CHANNEL_URL}" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.8c.9-.3 1.7.2 1.4 1.5z"/></svg>
-        Join the channel
-      </a>
+<body class="bg-white text-slate-900 antialiased selection:bg-brand-yellow selection:text-slate-950 overflow-x-hidden">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- NAV -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/70 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <a href="#" class="flex items-center gap-3 group focus:outline-none">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-green via-emerald-500 to-brand-telegram flex items-center justify-center shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6 text-brand-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5.5" cy="17.5" r="3.5" />
+              <circle cx="18.5" cy="17.5" r="3.5" />
+              <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2" />
+            </svg>
+          </div>
+          <div>
+            <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-slate-950">BerlinDelivery<span class="text-brand-pink">.shop</span></span>
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-slate-500 -mt-0.5">On the Telegram Channel</span>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
+          <a href="#deliver" class="hover:text-brand-pink transition-colors">What We Bring</a>
+          <a href="#how-it-works" class="hover:text-brand-telegram transition-colors">How It Works</a>
+          <a href="#coverage" class="hover:text-brand-green transition-colors">Coverage</a>
+          <a href="#happy-clients" class="hover:text-brand-orange transition-colors">Reviews</a>
+        </nav>
+
+        <div class="hidden sm:flex items-center gap-2.5">
+          <a href="#" data-channel class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-telegram hover:bg-sky-500 shadow-md shadow-sky-500/25 flex items-center gap-2 transition-all">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+            </svg>
+            <span>Join the Channel</span>
+          </a>
+        </div>
+
+        <button id="mobile-menu-btn" aria-label="Toggle Menu" class="md:hidden p-2.5 rounded-xl text-slate-700 hover:bg-slate-100 focus:outline-none">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 px-4 pt-3 pb-6 space-y-3 shadow-xl">
+      <a href="#deliver" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-slate-700 hover:bg-slate-50">What We Bring</a>
+      <a href="#how-it-works" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-slate-700 hover:bg-slate-50">How It Works</a>
+      <a href="#coverage" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-slate-700 hover:bg-slate-50">Coverage</a>
+      <a href="#happy-clients" class="block px-3 py-2.5 rounded-xl text-base font-semibold text-slate-700 hover:bg-slate-50">Reviews</a>
+      <a href="#" data-channel class="block py-3 rounded-xl font-bold text-white bg-brand-telegram text-center text-sm">Join the Channel</a>
     </div>
   </header>
 
-  <main>
-    <section>
-      <div class="wrap">
-        <h2>What you get</h2>
-        <div class="grid">
-          <div class="card"><h3>This weekend</h3><p>The nights worth leaving the house for, before the weekend starts.</p></div>
-          <div class="card"><h3>Open airs</h3><p>Summer raves, park sessions and day parties around the city.</p></div>
-          <div class="card"><h3>Club news</h3><p>Openings, closings, new floors and line-ups from Berlin's venues.</p></div>
-          <div class="card"><h3>No spam</h3><p>A few hand-checked posts a day, each with a link to the original source.</p></div>
+  <!-- HERO -->
+  <section class="relative pt-10 pb-20 lg:pt-14 lg:pb-28 overflow-hidden bg-gradient-to-b from-white via-sky-50/40 to-pink-50/30">
+
+    <div class="absolute inset-x-0 top-12 lg:top-16 pointer-events-none select-none opacity-95 z-0 overflow-hidden">
+      <svg viewBox="0 0 1440 340" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto min-w-[900px]">
+        <path d="M-80 170 C 260 20, 620 40, 1520 275" stroke="#E40303" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-80 181 C 260 31, 620 51, 1520 286" stroke="#FF8C00" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-80 192 C 260 42, 620 62, 1520 297" stroke="#FFED00" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-80 203 C 260 53, 620 73, 1520 308" stroke="#008026" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-80 214 C 260 64, 620 84, 1520 319" stroke="#24408E" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-80 225 C 260 75, 620 95, 1520 330" stroke="#732982" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-80 236 C 260 86, 620 106, 1520 341" stroke="#74D7EE" stroke-width="10" stroke-linecap="round"/>
+        <path d="M-80 246 C 260 96, 620 116, 1520 351" stroke="#FFAFC8" stroke-width="10" stroke-linecap="round"/>
+        <path d="M-80 256 C 260 106, 620 126, 1520 361" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+        <path d="M-80 265 C 260 115, 620 135, 1520 370" stroke="#1E1E1E" stroke-width="9" stroke-linecap="round"/>
+        <path d="M-80 274 C 260 124, 620 144, 1520 379" stroke="#613915" stroke-width="9" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2.5 p-[2px] rounded-full bg-gradient-to-r from-[#E40303] via-[#FFED00] via-[#008026] via-[#24408E] to-[#732982] shadow-md">
+            <div class="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-sm">
+              <span class="flex h-2.5 w-2.5 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-pink opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-pink"></span>
+              </span>
+              <span class="text-xs font-extrabold tracking-wide text-slate-900">BerlinDelivery.shop • Under 30 minutes, all around Berlin</span>
+            </div>
+          </div>
+
+          <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[3.4rem] text-slate-950 tracking-tight leading-[1.08]">
+            Love, delivered in minutes, <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-green via-brand-telegram to-brand-pink">all around Berlin</span>.
+          </h1>
+
+          <div class="p-4 sm:p-5 rounded-3xl bg-white/95 backdrop-blur-md border-2 border-pink-200/80 shadow-lg shadow-pink-500/5 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-pink-100 text-brand-pink text-xs font-extrabold uppercase tracking-wider">💖 Made with love</span>
+              <span class="px-3 py-1 rounded-full bg-pink-100 text-brand-pink text-xs font-extrabold uppercase tracking-wider">📱 One message, no app</span>
+              <span class="px-3 py-1 rounded-full bg-sky-100 text-brand-telegram text-xs font-extrabold uppercase tracking-wider">🛵 Own riders</span>
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">🌙 Open late</span>
+            </div>
+            <p class="font-display font-extrabold text-lg sm:text-xl text-slate-950 leading-snug">
+              Send one message in our Telegram channel and a rider is on the way.
+            </p>
+            <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 via-pink-50 to-sky-50 border border-amber-200/80 space-y-1.5">
+              <p class="font-display font-extrabold text-sm sm:text-base text-slate-950">
+                Not sure of the exact address? No stress — drop a pin and we find you.
+              </p>
+              <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                Kein Stress, kein Bock auf Warten: Kreuzberg, Mitte, Friedrichshain, Neukölln — our riders roll up stabil.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 sm:p-5 rounded-3xl shadow-xl shadow-slate-900/5 border-2 border-pink-200/70 space-y-4">
+            <div class="p-3 rounded-2xl bg-gradient-to-r from-pink-100/80 via-amber-100/70 to-sky-100/80 border border-pink-200/80 flex items-center justify-between gap-2">
+              <p class="font-display font-extrabold text-xs sm:text-sm text-slate-950 leading-snug">
+                💖 Pick your spot, we come in the blink of an eye — delivered with love.
+              </p>
+              <span class="shrink-0 px-2.5 py-1 rounded-full bg-white text-[10px] font-extrabold text-brand-pink shadow-xs uppercase">10 Kieze Live</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <label for="pickup-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-1">Nearest Hub</label>
+                <div class="relative flex items-center">
+                  <span class="absolute left-3.5 text-brand-green">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+                    </svg>
+                  </span>
+                  <input id="pickup-input" type="text" value="Delivery Hub (Wedding)" placeholder="Berlin Hub..." class="w-full pl-10 pr-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-green focus:bg-white transition-all" />
+                </div>
+              </div>
+
+              <div class="relative flex-1">
+                <label for="dropoff-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 ml-1">Your Location</label>
+                <div class="relative flex items-center">
+                  <span class="absolute left-3.5 text-brand-pink">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.418 0-8-5.373-8-10a8 8 0 1 1 16 0c0 4.627-3.582 10-8 10z" />
+                      <circle cx="12" cy="11" r="2.5" />
+                    </svg>
+                  </span>
+                  <input id="dropoff-input" type="text" value="Wedding, Berlin" placeholder="Pick your spot in Berlin..." class="w-full pl-10 pr-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-pink focus:bg-white transition-all" />
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tap your Kiez to check the ETA:</span>
+              <div class="flex flex-wrap items-center gap-1.5" id="berlin-district-pills">
+                <button type="button" onclick="pickBerlinLocation('Wedding', '12 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-extrabold bg-brand-pink text-white shadow-xs transition-all cursor-pointer">📍 Wedding</button>
+                <button type="button" onclick="pickBerlinLocation('Kreuzberg', '12 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Kreuzberg</button>
+                <button type="button" onclick="pickBerlinLocation('Mitte', '14 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Mitte</button>
+                <button type="button" onclick="pickBerlinLocation('Friedrichshain', '13 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-pink-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Friedrichshain</button>
+                <button type="button" onclick="pickBerlinLocation('Neukölln', '15 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Neukölln</button>
+                <button type="button" onclick="pickBerlinLocation('Prenzlauer Berg', '17 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Prenzlauer Berg</button>
+                <button type="button" onclick="pickBerlinLocation('Schöneberg', '16 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Schöneberg</button>
+                <button type="button" onclick="pickBerlinLocation('Charlottenburg', '21 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Charlottenburg</button>
+                <button type="button" onclick="pickBerlinLocation('Treptow', '18 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Treptow</button>
+                <button type="button" onclick="pickBerlinLocation('Tiergarten', '16 mins', this)" class="berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-pink-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer">Tiergarten</button>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Arrival Speed</span>
+                  <span id="est-eta" class="font-display font-extrabold text-base text-slate-950">12 mins</span>
+                </div>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Ordering</span>
+                  <span id="est-fee" class="font-display font-extrabold text-sm text-brand-telegram">On Telegram</span>
+                </div>
+              </div>
+
+              <button type="button" onclick="joinChannel()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-display font-bold text-sm text-white bg-gradient-to-r from-brand-green to-emerald-600 hover:brightness-105 shadow-lg shadow-brand-green/20 transition-all flex items-center justify-center gap-2 cursor-pointer group">
+                <span>Ab geht's • Join the Channel</span>
+                <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Bike Courier Illustration -->
+        <div class="lg:col-span-6 relative flex items-center justify-center">
+
+          <div class="animate-float absolute -top-5 left-2 sm:left-4 z-30 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-3xl shadow-xl border border-pink-100 flex items-center gap-2.5">
+            <svg class="w-11 h-11 drop-shadow-md" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="heart3dGrad" cx="32%" cy="28%" r="70%">
+                  <stop offset="0%" stop-color="#FF9ECE"/>
+                  <stop offset="45%" stop-color="#FF2E7E"/>
+                  <stop offset="100%" stop-color="#B8004C"/>
+                </radialGradient>
+              </defs>
+              <path d="M40 68C40 68 10 49 10 27C10 16.5 18.2 9 28 9C33.8 9 38.6 11.8 40 16C41.4 11.8 46.2 9 52 9C61.8 9 70 16.5 70 27C70 49 40 68 40 68Z" fill="url(#heart3dGrad)"/>
+              <ellipse cx="25" cy="21" rx="7" ry="4" transform="rotate(-28 25 21)" fill="white" fill-opacity="0.72"/>
+              <circle cx="20" cy="28" r="2.2" fill="white" fill-opacity="0.55"/>
+            </svg>
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-brand-pink">Happy Clients</p>
+              <p class="font-display font-extrabold text-sm text-slate-950">New Drops Daily</p>
+            </div>
+          </div>
+
+          <div class="animate-float-delayed absolute -top-3 right-0 sm:right-2 z-30 bg-white/95 backdrop-blur-md px-3.5 py-2.5 rounded-3xl shadow-xl border border-amber-200 flex items-center gap-2.5">
+            <svg class="w-11 h-11 drop-shadow-md" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="discount3dGrad" x1="10" y1="10" x2="70" y2="70" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE66D"/>
+                  <stop offset="50%" stop-color="#FF9F1C"/>
+                  <stop offset="100%" stop-color="#F2561D"/>
+                </linearGradient>
+              </defs>
+              <circle cx="42" cy="43" r="30" fill="#C93B0B"/>
+              <circle cx="39" cy="39" r="30" fill="url(#discount3dGrad)"/>
+              <circle cx="39" cy="39" r="23" stroke="white" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="4 3"/>
+              <circle cx="31" cy="31" r="4.5" fill="white"/>
+              <circle cx="47" cy="47" r="4.5" fill="white"/>
+              <path d="M47 29L31 49" stroke="white" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="29" cy="20" rx="8" ry="3.5" transform="rotate(-22 29 20)" fill="white" fill-opacity="0.65"/>
+            </svg>
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-brand-orange">Berlin Fleet</p>
+              <p class="font-display font-extrabold text-sm text-slate-950">8+ Riders</p>
+            </div>
+          </div>
+
+          <div class="animate-float absolute bottom-2 -left-2 sm:left-0 z-30 bg-white/95 backdrop-blur-md p-3 rounded-3xl shadow-2xl border-2 border-cyan-200 flex items-center gap-3 max-w-[255px]">
+            <div class="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-cyan-100 via-pink-100 to-amber-100 flex items-center justify-center text-3xl">💬</div>
+            <div>
+              <span class="px-2 py-0.5 rounded-full bg-pink-100 text-brand-pink text-[10px] font-extrabold uppercase">On the Channel</span>
+              <p class="font-display font-extrabold text-xs text-slate-950 mt-0.5">One message away</p>
+              <p class="text-[11px] text-slate-500">Fast &amp; no fuss</p>
+            </div>
+          </div>
+
+          <div class="w-full max-w-lg mx-auto relative">
+            <svg viewBox="0 0 640 540" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto drop-shadow-xl">
+              <ellipse cx="265" cy="462" rx="165" ry="26" fill="#DCE9FA" />
+              <ellipse cx="225" cy="482" rx="78" ry="22" fill="#2A7B14" />
+              <g transform="translate(345, 22)">
+                <path d="M15 24 C15 10 27 2 40 7 L172 52 C184 56 192 68 192 81 L192 385 C192 399 180 407 167 402 L35 357 C23 353 15 341 15 328 Z" fill="#E8F1FC" stroke="#D1E2F8" stroke-width="2"/>
+                <path d="M15 162 L192 222 L192 385 C192 399 180 407 167 402 L35 357 C23 353 15 341 15 328 Z" fill="#D5E5F9"/>
+                <path d="M15 225 L192 285" stroke="#FFFFFF" stroke-width="12"/>
+                <path d="M85 186 L65 368" stroke="#FFFFFF" stroke-width="11"/>
+                <path d="M145 206 L128 388" stroke="#FFFFFF" stroke-width="9"/>
+                <polygon points="135,203 192,222 192,272 130,250" fill="#9FD3D8"/>
+                <text x="34" y="66" fill="#0F172A" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="16" transform="skewY(18)">BerlinDelivery.shop</text>
+                <text x="34" y="102" fill="#0F172A" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="25" transform="skewY(18)">Berlin Delivery</text>
+                <line x1="36" y1="138" x2="168" y2="183" stroke="#94A3B8" stroke-width="2.5"/>
+                <line x1="36" y1="138" x2="128" y2="169" stroke="#0F172A" stroke-width="2.5"/>
+                <circle cx="36" cy="138" r="4.5" fill="#0F172A"/>
+                <circle cx="82" cy="154" r="4.5" fill="#0F172A"/>
+                <circle cx="128" cy="169" r="4.5" fill="#0F172A"/>
+                <circle cx="168" cy="183" r="4.5" fill="#94A3B8"/>
+              </g>
+              <path d="M275 470 L415 430 C432 425 442 412 442 394 L442 305 C442 290 422 282 415 270 C408 258 432 240 444 235 C454 231 462 242 470 255 L498 298 C504 306 514 306 520 298 L545 272" stroke="#2A7B14" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <g transform="translate(132, 74)">
+                <path d="M12 6 L72 24 C78 26 82 32 82 38 L82 68 C82 74 77 78 71 76 L24 62 L10 70 L12 56 C7 54 4 49 4 43 L4 14 C4 8 8 5 12 6 Z" fill="#E8F1FC"/>
+                <circle cx="28" cy="36" r="3.5" fill="#0F172A"/>
+                <circle cx="43" cy="40.5" r="3.5" fill="#64748B"/>
+                <circle cx="58" cy="45" r="3.5" fill="#94A3B8"/>
+              </g>
+              <g transform="translate(152, 136)">
+                <path d="M12 6 L76 26 C83 28 88 35 88 42 L88 94 L72 78 L12 59 C6 57 2 51 2 44 L2 14 C2 8 7 4 12 6 Z" fill="#FCD12A"/>
+                <path d="M44 23 C36 23 30 29 30 37 C30 47 44 61 44 61 C44 61 58 47 58 37 C58 29 52 23 44 23 Z" fill="#0F172A"/>
+                <circle cx="44" cy="37" r="7.5" fill="#FCD12A"/>
+                <path d="M40.5 37 L43 39.5 L48 34.5" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <g transform="translate(292, 162)">
+                <path d="M12 18 L52 4 C58 2 65 3 71 6 L108 24 L54 46 L12 28 Z" fill="#FCD12A"/>
+                <path d="M12 28 L54 46 L54 122 L12 102 Z" fill="#E04812"/>
+                <path d="M54 46 L108 24 L126 94 C128 101 124 108 117 111 L54 122 Z" fill="#F2561D"/>
+                <path d="M74 52 L92 45 L97 68 L79 75 Z" stroke="#0F172A" stroke-width="2" fill="none"/>
+              </g>
+              <g>
+                <path d="M275 292 L238 332 L268 395 L286 390 L262 336 L296 306 Z" fill="#090D16"/>
+                <path d="M258 205 C272 195 304 198 318 214 L344 276 C348 292 336 306 318 306 L264 300 L254 245 Z" fill="#2A7B14"/>
+                <path d="M305 215 L336 276 C340 288 332 302 316 304 L294 302 L302 262 Z" fill="#090D16"/>
+                <path d="M294 302 L338 302 L322 372 L320 426 L298 426 L294 366 Z" fill="#090D16"/>
+                <rect x="299" y="424" width="19" height="10" fill="#2A7B14"/>
+                <path d="M298 432 L320 432 L320 448 L294 456 C284 458 280 450 286 444 L298 436 Z" fill="#090D16"/>
+                <path d="M262 212 L234 252 L212 232 L198 246 L228 278 C234 284 244 282 249 275 L274 235 Z" fill="#2A7B14"/>
+                <path d="M234 252 L212 232 L198 246 L228 278 C233 283 241 282 246 277 Z" fill="#090D16"/>
+                <path d="M214 234 L196 248 L178 228 L194 214 Z" fill="#DCE9FA"/>
+                <path d="M186 218 L172 214 C166 212 164 205 168 200 L176 195 L192 206 Z" fill="#F2561D"/>
+                <rect x="166" y="176" width="22" height="38" rx="4" transform="rotate(-18 166 176)" fill="#090D16"/>
+                <circle cx="175" cy="185" r="2" fill="#94A3B8"/>
+                <g transform="translate(248, 134)">
+                  <path d="M18 44 L36 44 L42 64 C32 72 18 70 14 60 Z" fill="#FFFFFF"/>
+                  <path d="M12 24 L42 24 L42 46 C42 54 34 58 24 58 L16 58 L11 44 L7 40 L12 32 Z" fill="#E8F1FC" stroke="#090D16" stroke-width="2"/>
+                  <path d="M6 26 C6 10 20 2 38 4 C50 5 56 14 54 26 L56 32 L46 36 L42 26 L10 26 Z" fill="#090D16"/>
+                  <path d="M14 14 C22 10 34 10 42 14" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+                </g>
+              </g>
+              <g>
+                <g transform="translate(362, 384)">
+                  <circle cx="0" cy="0" r="64" fill="#FFFFFF" stroke="#090D16" stroke-width="7"/>
+                  <circle cx="0" cy="0" r="56" stroke="#94A3B8" stroke-width="1.5"/>
+                  <circle cx="0" cy="0" r="9" fill="#090D16"/>
+                </g>
+                <g transform="translate(212, 424)">
+                  <circle cx="0" cy="0" r="66" fill="#FFFFFF" stroke="#090D16" stroke-width="7.5"/>
+                  <circle cx="0" cy="0" r="57" stroke="#94A3B8" stroke-width="1.5"/>
+                  <circle cx="0" cy="0" r="16" fill="#DCE9FA"/>
+                  <circle cx="0" cy="0" r="6" fill="#090D16"/>
+                </g>
+                <path d="M212 424 L232 316 L302 388 L362 384 L362 374 L305 376 L244 306 L230 306 L206 424 Z" fill="#FCD12A" stroke="#090D16" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M234 314 L298 386 L282 396 L224 328 Z" fill="#FCD12A"/>
+                <path d="M236 308 L242 292 L184 276" stroke="#94A3B8" stroke-width="6" stroke-linecap="round"/>
+                <line x1="176" y1="274" x2="196" y2="279" stroke="#090D16" stroke-width="7" stroke-linecap="round"/>
+                <line x1="252" y1="295" x2="272" y2="300" stroke="#090D16" stroke-width="7" stroke-linecap="round"/>
+                <path d="M302 216 L318 256 L290 296 L274 286 L296 254 L284 224 Z" fill="#2A7B14"/>
+                <path d="M294 260 L308 268 L292 296 L276 286 Z" fill="#DCE9FA"/>
+                <rect x="262" y="286" width="24" height="16" rx="7" fill="#F2561D"/>
+                <line x1="296" y1="392" x2="296" y2="424" stroke="#090D16" stroke-width="5" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
-  <footer>
-    <div class="wrap">
-      <nav aria-label="Footer">
-        <a href="${CHANNEL_URL}" rel="noopener">Telegram channel</a>
-        <a href="${MEMBERS_URL}" rel="noopener">Members</a>
-        <a href="/impressum">Impressum</a>
-        <a href="/privacy">Datenschutz / Privacy</a>
-      </nav>
-      <div>© ${YEAR} ${SITE_NAME}. 18+ community. No cookies, no tracking.</div>
+  <!-- WHAT WE BRING -->
+  <section id="deliver" class="py-20 bg-white border-t border-slate-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-brand-pink bg-pink-50 px-3.5 py-1.5 rounded-full">What We Bring</span>
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-950 mt-3">If it fits on a bike, we'll bring it to you.</h2>
+        <p class="text-slate-600 mt-3 text-base sm:text-lg">Send what you need in the channel — no app, no account, no complicated registration.</p>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-5">
+        <div class="p-6 rounded-3xl bg-sky-50/50 border border-sky-100 text-center space-y-2"><div class="text-3xl">🍔</div><p class="font-bold text-sm text-slate-950">Late-night food</p></div>
+        <div class="p-6 rounded-3xl bg-pink-50/50 border border-pink-100 text-center space-y-2"><div class="text-3xl">🥤</div><p class="font-bold text-sm text-slate-950">Soft drinks &amp; water</p></div>
+        <div class="p-6 rounded-3xl bg-amber-50/50 border border-amber-100 text-center space-y-2"><div class="text-3xl">🍫</div><p class="font-bold text-sm text-slate-950">Snacks &amp; sweets</p></div>
+        <div class="p-6 rounded-3xl bg-emerald-50/50 border border-emerald-100 text-center space-y-2"><div class="text-3xl">🛒</div><p class="font-bold text-sm text-slate-950">Groceries &amp; essentials</p></div>
+        <div class="p-6 rounded-3xl bg-sky-50/50 border border-sky-100 text-center space-y-2"><div class="text-3xl">🧴</div><p class="font-bold text-sm text-slate-950">Personal care</p></div>
+        <div class="p-6 rounded-3xl bg-pink-50/50 border border-pink-100 text-center space-y-2"><div class="text-3xl">🔌</div><p class="font-bold text-sm text-slate-950">Phone &amp; tech bits</p></div>
+        <div class="p-6 rounded-3xl bg-amber-50/50 border border-amber-100 text-center space-y-2"><div class="text-3xl">💐</div><p class="font-bold text-sm text-slate-950">Flowers &amp; gifts</p></div>
+        <div class="p-6 rounded-3xl bg-emerald-50/50 border border-emerald-100 text-center space-y-2"><div class="text-3xl">📦</div><p class="font-bold text-sm text-slate-950">Pick-ups &amp; drop-offs</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="py-20 bg-gradient-to-b from-white to-sky-50/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-14">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-brand-telegram bg-sky-50 px-3.5 py-1.5 rounded-full">No App, No Account</span>
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-950 mt-3">How BerlinDelivery.shop Works</h2>
+        <p class="text-slate-600 mt-3 text-base sm:text-lg">Three effortless steps, all on Telegram.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="bg-sky-50/50 rounded-3xl p-8 border border-sky-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
+          <div class="w-14 h-14 rounded-2xl bg-brand-telegram/15 text-brand-telegram flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          </div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-brand-telegram">01</span>
+          <h3 class="font-display font-extrabold text-xl text-slate-950 mt-1 mb-3">Join the channel</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">One tap, no sign-up — drops and stock updates land right in Telegram.</p>
+        </div>
+
+        <div class="bg-pink-50/50 rounded-3xl p-8 border border-pink-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
+          <div class="w-14 h-14 rounded-2xl bg-pink-100 text-brand-pink flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          </div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-brand-pink">02</span>
+          <h3 class="font-display font-extrabold text-xl text-slate-950 mt-1 mb-3">Send your request</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Say what you need and where — our team matches you to the nearest rider.</p>
+        </div>
+
+        <div class="bg-amber-50/50 rounded-3xl p-8 border border-amber-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all group">
+          <div class="w-14 h-14 rounded-2xl bg-amber-100 text-brand-orange flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+          </div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-brand-orange">03</span>
+          <h3 class="font-display font-extrabold text-xl text-slate-950 mt-1 mb-3">Meet the rider</h3>
+          <p class="text-slate-600 text-sm leading-relaxed">Under 30 minutes, day or night, anywhere in Berlin.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COVERAGE -->
+  <section id="coverage" class="py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="light-party-surface soft-rainbow-shadow rounded-[2.25rem] p-8 sm:p-12 lg:p-14 relative overflow-hidden border-2 border-pink-200/80">
+        <div class="absolute -top-16 -right-16 w-72 h-72 rounded-full bg-pink-200/50 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-20 left-1/3 w-80 h-80 rounded-full bg-sky-200/50 blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 space-y-6 text-center max-w-2xl mx-auto">
+          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-pink-100 via-amber-100 to-sky-100 border border-pink-200 text-slate-900 text-xs font-extrabold uppercase tracking-widest shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-pink animate-ping"></span>
+            Honest Timing • Every Kiez
+          </div>
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-950 tracking-tight">One city, one promise: under 30 minutes.</h2>
+          <p class="text-slate-600 text-base">Kreuzberg, Mitte, Friedrichshain, Neukölln, Prenzlauer Berg, Schöneberg, Charlottenburg, Treptow, Tiergarten, Wedding — our own riders cover all of it, every night.</p>
+          <a href="#" data-channel class="inline-flex items-center gap-2.5 px-7 py-4 rounded-2xl font-display font-extrabold text-sm text-white bg-brand-telegram hover:bg-sky-500 shadow-lg shadow-sky-500/25 transition-all">
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+            <span>Join the Channel</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section id="happy-clients" class="py-20 bg-gradient-to-b from-white to-pink-50/40 border-t border-slate-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-pink-50 border border-pink-100 text-brand-pink text-xs font-extrabold uppercase tracking-wider mb-3">
+          <span>💬</span><span>Verified Berlin Community</span>
+        </div>
+        <h3 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-950">Trusted by 190+ happy clients across Berlin</h3>
+        <p class="text-slate-600 mt-2 text-sm sm:text-base">Real feedback from Berliners across Kreuzberg, Mitte, Friedrichshain &amp; Neukölln.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="p-6 rounded-3xl bg-white border border-pink-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between"><div class="flex text-brand-yellow text-base">★★★★★</div><span class="text-xs font-bold text-brand-pink">Verified Client #142</span></div>
+          <p class="text-slate-700 text-sm leading-relaxed">"Ordered late at night, arrived in 16 minutes. One message in the channel is really all it takes."</p>
+          <div class="flex items-center gap-3 pt-2"><div class="w-10 h-10 rounded-full bg-brand-pink text-white font-bold text-xs flex items-center justify-center">HM</div><div><p class="font-bold text-sm text-slate-950">Hannah Meyer</p><p class="text-xs text-slate-500">Friedrichshain, Berlin</p></div></div>
+        </div>
+        <div class="p-6 rounded-3xl bg-white border border-sky-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between"><div class="flex text-brand-yellow text-base">★★★★★</div><span class="text-xs font-bold text-brand-telegram">Verified Client #178</span></div>
+          <p class="text-slate-700 text-sm leading-relaxed">"Didn't have the exact address — dropped a pin in the channel and the rider found us in 14 minutes."</p>
+          <div class="flex items-center gap-3 pt-2"><div class="w-10 h-10 rounded-full bg-brand-telegram text-white font-bold text-xs flex items-center justify-center">TK</div><div><p class="font-bold text-sm text-slate-950">Tariq Kaya</p><p class="text-xs text-slate-500">Mitte, Berlin</p></div></div>
+        </div>
+        <div class="p-6 rounded-3xl bg-white border border-amber-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between"><div class="flex text-brand-yellow text-base">★★★★★</div><span class="text-xs font-bold text-brand-orange">Verified Client #194</span></div>
+          <p class="text-slate-700 text-sm leading-relaxed">"Fastest delivery around — Kreuzberg or Neukölln, doesn't matter, the riders show up."</p>
+          <div class="flex items-center gap-3 pt-2"><div class="w-10 h-10 rounded-full bg-brand-orange text-white font-bold text-xs flex items-center justify-center">LS</div><div><p class="font-bold text-sm text-slate-950">Lena Schneider</p><p class="text-xs text-slate-500">Neukölln, Berlin</p></div></div>
+        </div>
+      </div>
+
+      <div class="mt-16 rounded-3xl bg-gradient-to-r from-sky-100/80 via-pink-100/70 to-amber-100/80 border border-pink-200/80 p-8 sm:p-12 flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div class="space-y-3 text-center lg:text-left max-w-xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-white text-brand-telegram text-xs font-extrabold uppercase tracking-wider shadow-xs">Official Telegram Channel</span>
+          <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-950">Join the channel and your next delivery is one message away.</h3>
+        </div>
+        <a href="#" data-channel class="px-7 py-4 rounded-2xl bg-brand-telegram hover:bg-sky-500 text-white flex items-center gap-3 shadow-xl shadow-sky-500/25 transition-all font-display font-extrabold text-sm">
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          <span>Join Telegram Channel</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-50 text-slate-600 pt-14 pb-10 border-t border-slate-200/80">
+    <div class="h-1.5 w-full bg-gradient-to-r from-[#E40303] via-[#FFED00] via-[#008026] via-[#24408E] to-[#732982] mb-12"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-200">
+        <div class="space-y-4">
+          <span class="font-display font-extrabold text-2xl text-slate-950">BerlinDelivery<span class="text-brand-pink">.shop</span></span>
+          <p class="text-sm leading-relaxed text-slate-600">Everything delivered in minutes, all around Berlin — one message on Telegram.</p>
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-slate-950 text-sm uppercase tracking-wider mb-4">What We Bring</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#deliver" class="hover:text-brand-pink transition-colors">Everyday essentials</a></li>
+            <li><a href="#how-it-works" class="hover:text-brand-pink transition-colors">How It Works</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-slate-950 text-sm uppercase tracking-wider mb-4">Telegram &amp; Community</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="#" data-channel class="hover:text-brand-telegram transition-colors font-semibold">Join the channel ↗</a></li>
+            <li><a href="#happy-clients" class="hover:text-brand-pink transition-colors">190+ Happy Berlin Clients</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-display font-bold text-slate-950 text-sm uppercase tracking-wider mb-4">Berlin Coverage</h4>
+          <p class="text-sm text-slate-600">Serving Kreuzberg, Mitte, Prenzlauer Berg, Neukölln, Friedrichshain &amp; Schöneberg, every night.</p>
+        </div>
+      </div>
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <p>© 2026 BerlinDelivery.shop. All rights reserved.</p>
+        <div class="flex gap-6">
+          <a href="/privacy" class="hover:text-slate-900">Privacy Policy</a>
+          <a href="/impressum" class="hover:text-slate-900">Impressum</a>
+        </div>
+      </div>
     </div>
   </footer>
+
+  <script>
+    var CHANNEL_URL = "https://t.me/Berlindelivery2hop";
+
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => { mobileMenu.classList.toggle('hidden'); });
+
+    document.querySelectorAll('[data-channel]').forEach(el => {
+      el.addEventListener('click', (e) => { e.preventDefault(); window.open(CHANNEL_URL, '_blank'); });
+    });
+
+    function joinChannel() { window.open(CHANNEL_URL, '_blank'); }
+
+    function showToast(message, variant = 'green') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const accentColor = variant === 'orange' ? 'border-brand-pink' : 'border-brand-green';
+      const dotColor = variant === 'orange' ? 'bg-brand-pink' : 'bg-brand-green';
+      toast.className = `pointer-events-auto max-w-sm bg-white text-slate-950 px-4 py-3.5 rounded-2xl shadow-2xl border border-slate-200 border-l-4 ${accentColor} flex items-center gap-3 text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${dotColor} shrink-0"></span><span>${message}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => { toast.classList.remove('translate-y-2', 'opacity-0'); });
+      setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => toast.remove(), 300); }, 3800);
+    }
+
+    function pickBerlinLocation(district, etaStr, clickedBtn) {
+      document.getElementById('pickup-input').value = `Delivery Hub (${district})`;
+      document.getElementById('dropoff-input').value = `${district}, Berlin`;
+      document.getElementById('est-eta').textContent = etaStr;
+      document.getElementById('est-fee').textContent = `${district} • Telegram`;
+      document.querySelectorAll('.berlin-loc-pill').forEach(btn => {
+        btn.className = 'berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 hover:bg-pink-100 text-slate-700 transition-all cursor-pointer';
+      });
+      if (clickedBtn) {
+        clickedBtn.className = 'berlin-loc-pill px-3 py-1.5 rounded-full text-xs font-extrabold bg-brand-pink text-white shadow-xs transition-all cursor-pointer';
+      }
+      showToast(`Alles klar, Digga! Picked ${district}, Berlin.`, 'orange');
+    }
+  </script>
 </body>
 </html>
