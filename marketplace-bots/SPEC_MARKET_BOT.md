@@ -225,6 +225,7 @@ group is lost is the gatekeeper's existing `/migrate` feature.
 | Decision | Status |
 |---|---|
 | Group access | Decided: stays the gatekeeper bot's job, not rebuilt in the Ordering bot |
+| Driver linking (how a driver ties to a menu/order) | Decided: per menu item, chosen by the admin at menu-entry time (A5 data model; wizard step 5-6) — not self-registration, not a shared pool |
 | Offer timeout and number of backup drivers | Proposed: 3 min, 1 backup |
 | Retention window for location and photo | Proposed: 24 hours |
 | Menu post lifetime | Proposed: closed when the next menu posts |

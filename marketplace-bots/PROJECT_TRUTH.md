@@ -2,7 +2,10 @@
 
 This file is scoped to this `marketplace-bots/` subfolder only. The root `PROJECT_TRUTH.md`
 (one level up) is the single source of truth for the whole project and wins over this file on
-any point of conflict. Last updated: 2026-12-03 (v5).
+any point of conflict. Last updated: 2026-12-03 (v6: driver-linking decision resolved).
+
+**v6 decision:** drivers are linked **per menu item**, decided by the owner — not
+self-registration, not a shared pool. See section 8.
 
 **Correction from v4:** v4 of this file proposed removing the gatekeeper bot and its selfie
 vetting, and merging menu-drop + ordering into one "Market bot". The owner rejected that —
@@ -125,6 +128,7 @@ access flow) — just enough admin rights to read `get_chat_member`.
 | Menu Drop bot and Ordering bot as two separate bots, additive to Poster + Gatekeeper | Decided |
 | Group access stays the gatekeeper's job; Ordering bot only checks live membership | Decided |
 | Member recovery/migration stays the gatekeeper's `/migrate` feature, not duplicated here | Decided |
+| Driver linking (how a driver ties to a menu/order) | **Decided: per menu item.** Admin picks the driver + optional backup for each menu item at entry time (`/newmenu` step 5-6, or `/editmenu <id> driver <id>` later). Only that driver/backup are ever offered orders from that item. |
 | Ordering bot username (needed for the Order button deep link) | Open |
 | Delivery rules (zones, minimum order, fees) | Open |
 | Retention window for location and spot photos | Proposed: 24 hours |

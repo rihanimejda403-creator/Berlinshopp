@@ -1,8 +1,8 @@
 # PROJECT TRUTH: Berlin Nights
 
 Single source of truth. If another file or a chat disagrees with this one, this file wins.
-Update it first whenever a decision changes. Last updated: 2026-12-03 (v7: two new bots, Menu
-Drop bot and Ordering bot, added additively; gatekeeper kept, not deleted).
+Update it first whenever a decision changes. Last updated: 2026-12-03 (v8: resolved how a
+driver is linked to an order — per menu item, decided by the owner).
 
 **v7 correction:** a draft spec (`marketplace-bots/PROJECT_TRUTH.md` v4, on an unmerged branch)
 proposed deleting the gatekeeper bot and its selfie vetting, and merging menu-drops and
@@ -10,6 +10,12 @@ ordering into one "Market bot". The owner rejected that. What is actually being 
 **Menu Drop bot** and the **Ordering bot**, as two new, separate bots, alongside the Poster bot
 and the Gatekeeper bot — both of which stay exactly as they are. The gatekeeper bot is
 currently **deactivated** (per the owner) but its code and systemd unit are **not deleted**.
+
+**v8 decision:** drivers are linked **per menu item**, not self-registered and not a shared
+pool. The admin assigns one driver (plus an optional backup) to each menu item at the moment
+they enter it into the Menu Drop bot — only that driver and its backup ever see orders placed
+against that specific item. The `marketplace-bots/` code already built this way (see section 6);
+no architecture change was needed, only confirming and documenting the decision.
 
 ---
 
@@ -237,7 +243,7 @@ Findings checked in Dec 2026, to be re-verified before spending:
 | Menu Drop bot drop schedule (15 min, reused from the branch design) | Proposed, to confirm against actual usage once live |
 | Ordering bot: offer timeout / backup driver | Proposed: 3 min, 1 backup |
 | Ordering bot: location/photo retention window | Proposed: 24 hours |
-| Driver account linking (how a driver is tied to a menu) | Open — flagged to berlino-agent as the one thing that needs an explicit decision before go-live, since it touches money and access |
+| Driver account linking (how a driver is tied to a menu) | **Decided (v8): per menu item.** The admin picks the driver (and optional backup) for each menu item at entry time via the Menu Drop bot's `/newmenu` wizard; `/editmenu <id> driver <telegram_id>` changes it later. Only that driver/backup are ever offered orders from that item — never a shared or self-registered pool. |
 | Whether gatekeeper being "deactivated" means the systemd service is stopped, or just paused in some other way | Open — could not confirm via VPS (SSH blocked, see below); ask the owner or check once SSH access is restored |
 
 ## 11. How to work with this file
