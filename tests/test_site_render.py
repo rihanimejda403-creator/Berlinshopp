@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from berlin_nights.site_render import (SiteError, main, parse_env, render, render_site,
-                                       validate)
+from berlin_nights.site_render import (PLACEHOLDER, SiteError, main, parse_env, render,
+                                       render_site, validate)
 
 ROOT = Path(__file__).resolve().parent.parent
 GOOD = """# comment
@@ -54,7 +54,9 @@ def test_all_real_templates_render(tmp_path):
     assert {"index.html", "impressum.html", "privacy.html", "style.css"} <= set(written)
     for name in ("index.html", "impressum.html", "privacy.html"):
         text = (tmp_path / name).read_text()
-        assert "${" not in text, name
+        # pages may contain JS template literals like ${accentColor}; only ${UPPER_CASE}
+        # placeholders are ours, and render() already raises on any unknown one.
+        assert not PLACEHOLDER.search(text), name
     assert "https://t.me/bn_test" in (tmp_path / "index.html").read_text()
 
 
