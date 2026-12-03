@@ -1,0 +1,2 @@
+# /etc/cron.d/berlin-nights-scraper  (runs as the bots user)
+*/30 * * * * bots cd /opt/berlin-nights && ./venv/bin/python scraper.py >> /var/log/berlin-nights-scraper.log 2>&1

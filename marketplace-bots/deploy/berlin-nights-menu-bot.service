@@ -1,0 +1,20 @@
+[Unit]
+Description=Berlin Nights Menu Drop bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bots
+WorkingDirectory=/opt/berlin-nights
+EnvironmentFile=/opt/berlin-nights/.env
+ExecStart=/opt/berlin-nights/venv/bin/python -m src.menu_bot.main
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
