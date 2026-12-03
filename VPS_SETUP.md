@@ -10,8 +10,12 @@ VPS /opt/berlin-nights
  ├─ poster bot ─────────► public Telegram channel
  ├─ gatekeeper bot ─────► private group (vetting, invites, menu drops)
  ├─ scraper (cron 30 min), retention + backup (cron daily)
- ├─ nginx + HTTPS ──────► https://berlindelivery.shop  (landing, Impressum, privacy)
+ ├─ site_render.py ─────► renders site/*.html to /var/www/berlin-site (plain files, no server of its own)
  └─ chief of staff (Claude Code) ─► daily report + alerts to you on Telegram
+
+/var/www/berlin-site is then served as HTTPS by the Caddy container that already runs this
+OpenMausBot box (openmausbot-caddy-1) — see "Website" below. nginx is NOT what serves the
+site on this VPS even though deploy/site.sh still installs it.
 ```
 
 Work through the steps in order. Every script is safe to run again. Commands in `this style`
@@ -108,21 +112,50 @@ In Telegram: `/status` to the poster bot, `/start` to the gatekeeper bot. Then g
 
 ## 4. Website: berlindelivery.shop
 
-```bash
-sudo bash /opt/berlin-nights/deploy/site.sh            # first run creates the settings file
-sudo nano /etc/berlin-nights/site.env                  # your details (see below)
-sudo bash /opt/berlin-nights/deploy/site.sh            # installs nginx, HTTPS, publishes the site
+**This box is not a plain nginx+certbot VPS.** It's an OpenMausBot host, and OpenMausBot already
+runs its own Docker Caddy container (`openmausbot-caddy-1`) bound to ports 80/443 for its own
+pairing UI. Because Caddy already holds those ports, `nginx` can never actually bind them here —
+`deploy/site.sh`'s own nginx+certbot install will fail to start nginx (it'll sit in `failed`
+state), even though the site itself loads fine, because **Caddy is what actually serves
+berlindelivery.shop**, not nginx. This is a one-off manual addition, not something `deploy/site.sh`
+sets up:
+
 ```
+/opt/openmausbot/Caddyfile   (OpenMausBot's own config, outside this repo)
+  ...
+  berlindelivery.shop, www.berlindelivery.shop {
+      encode zstd gzip
+      root * /var/www/berlin-site
+      file_server
+  }
+```
+Caddy auto-provisions and renews its own Let's Encrypt certificate for that block — no certbot
+involved. `/var/www/berlin-site` is bind-mounted read-only into the container.
+
+So the only step that actually matters day to day is **rendering the pages**, not installing
+nginx:
+
+```bash
+sudo mkdir -p /etc/berlin-nights
+sudo nano /etc/berlin-nights/site.env      # first time: copy deploy/site.env.example here, fill in your details
+sudo bash /opt/berlin-nights/deploy/site.sh --render    # renders site/*.html -> /var/www/berlin-site only
+```
+`--render` is safe to run anytime and touches nothing but the files in `/var/www/berlin-site`
+(which Caddy is already serving read-only). Running `deploy/site.sh` **without** `--render` will
+still try to install/restart nginx and certbot — harmless to the live site (Caddy keeps serving
+regardless), but it will report `nginx: failed` and shouldn't be relied on to mean the site is
+down; check `curl -sI https://berlindelivery.shop/` instead.
+
 In `site.env` set the channel link, the gatekeeper bot link, the Let's Encrypt e-mail, and the
 **Impressum**: your real name, a street address where you can be reached (no P.O. box) and an e-mail.
-These stay on the server only. If DNS isn't ready yet, the script says so: wait and run it again.
+These stay on the server only.
 
-When it prints `https://berlindelivery.shop/ -> HTTP 200`, add the privacy link to the bots:
+After rendering, add the privacy link to the bots:
 `sudo -u berlin nano /opt/berlin-nights/.env` → `PRIVACY_URL=https://berlindelivery.shop/privacy`,
 then `sudo systemctl restart berlin-nights-poster berlin-nights-gatekeeper`.
 
 The privacy page is a **draft**. Have it and the Impressum checked before launch (rule 9).
-The certificate renews by itself.
+The certificate renews itself via Caddy, not certbot.
 
 ## 5. Chief of staff
 
@@ -158,7 +191,7 @@ no root login. Keep the hPanel **Browser terminal** as the way back in if you lo
 | Bots: status / restart / logs | `sudo systemctl status\|restart berlin-nights-poster berlin-nights-gatekeeper` · `sudo journalctl -u berlin-nights-gatekeeper -n 50` |
 | Telegram check | `sudo bash /opt/berlin-nights/deploy/tg.sh check` |
 | Edit bot settings | `sudo -u berlin nano /opt/berlin-nights/.env` then restart the bots |
-| Edit website details | `sudo nano /etc/berlin-nights/site.env` then `sudo bash /opt/berlin-nights/deploy/site.sh --render` |
+| Edit website details | `sudo nano /etc/berlin-nights/site.env` then `sudo bash /opt/berlin-nights/deploy/site.sh --render` (re-renders the pages only; Caddy serves them, no restart needed) |
 | Report now / chat | `sudo cos report` · `sudo cos chat` |
 | Go live (after testing and legal pages) | swap test tokens/IDs in `.env` for the live ones, `DRY_RUN=false`, restart, `tg.sh check` |
 | Something broke | `deploy/recovery.md` |
@@ -174,5 +207,7 @@ From the laptop (Windows), `.\deploy\vps.ps1 deploy|status|logs|restart` does th
 | tg.sh check: "can't be reached ... press Start" | That admin opens the bot in Telegram and presses Start |
 | site.sh: "DNS doesn't point here yet" | Fix the A records (step 1), wait, run again |
 | site.sh: "still the example value" | Fill in your real details in `/etc/berlin-nights/site.env` |
+| `systemctl status nginx` shows `failed` | Expected on this box — Caddy already holds ports 80/443 for OpenMausBot, so nginx can't bind them. It isn't what serves berlindelivery.shop; check `curl -sI https://berlindelivery.shop/` instead of nginx's status |
+| Site changes not showing after a push | Run `sudo bash /opt/berlin-nights/deploy/site.sh --render` — it only re-renders `/var/www/berlin-site`, which Caddy serves directly. Restarting nginx/certbot does nothing here |
 | Report says "Claude couldn't write today's report" | `sudo cos login` again (token expired or missing) |
 | No Telegram messages from the chief of staff | Admins pressed /start on the poster bot? `sudo cos check` and `tg.sh check` |
