@@ -192,14 +192,10 @@ def test_recent_cancels_ignore_drafts():
 
 
 def test_members_and_bans():
-    repo.upsert_member_consent(10)
-    repo.touch_member_pending(11)                      # joined with no consent
-    repo.set_member_status(10, "approved")
-    assert repo.get_member(10)["joined_at"]
-    assert repo.recover_targets() == [10]              # only consented members
+    repo.ensure_member(10)
+    assert repo.count_members() == {"approved": 1}
     repo.ban(10, "leak")
-    assert repo.is_banned(10) and repo.get_member(10)["status"] == "banned"
-    assert repo.recover_targets() == []
+    assert repo.is_banned(10)
     assert repo.unban(10) and not repo.is_banned(10)
 
 

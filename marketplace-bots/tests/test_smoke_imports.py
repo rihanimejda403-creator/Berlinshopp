@@ -30,7 +30,7 @@ def telegram_ext(monkeypatch):
         # fresh imports so the mock is the one the modules bind to
         for name in list(sys.modules):
             if name.startswith(("src.menu_bot.handlers", "src.order_bot.handlers", "src.menu_bot.main",
-                                "src.order_bot.main", "src.poster_bot")):
+                                "src.order_bot.main")):
                 monkeypatch.delitem(sys.modules, name, raising=False)
     yield
 
@@ -45,7 +45,6 @@ MODULES = [
     "src.order_bot.handlers.admin",
     "src.order_bot.jobs.jobs",
     "src.order_bot.main",
-    "src.poster_bot.main",
 ]
 
 
@@ -69,7 +68,7 @@ def test_order_bot_registers_everything(telegram_ext, monkeypatch):
     app = main.build_app()
     builder_app = main.Application.builder.return_value.token.return_value.build.return_value
     assert app is builder_app
-    assert builder_app.add_handler.call_count == 34
+    assert builder_app.add_handler.call_count == 29
     assert builder_app.job_queue.run_repeating.call_count == 3
 
 
@@ -83,11 +82,9 @@ def test_every_callback_pattern_matches_the_data_the_service_builds():
         "ac": r"^ac:\d+$", "dc": r"^dc:\d+$", "st": r"^st:\d+:(ow|ar|dl)$",
         "idok": r"^idok:\d+$", "idno": r"^idno:\d+$", "cn": r"^cn:\d+$",
         "cr": r"^cr:\d+:[a-z]{2}$", "cb": r"^cb:\d+$", "fc": r"^fc:\d+$",
-        "jr_ok": r"^jr_(ok|no):\d+$", "jr_no": r"^jr_(ok|no):\d+$", "consent_yes": r"^consent_yes$",
     }
     samples = ["noop", "q:12:5:-1", "q:12:5:1", "qd:12", "cf:12", "cx:12", "ccy:12", "ccn:12", "ac:12", "dc:12",
-               "st:12:ow", "st:12:ar", "st:12:dl", "idok:12", "idno:12", "cn:12", "cr:12:id", "cb:12", "fc:12",
-               "jr_ok:900", "jr_no:900", "consent_yes"]
+               "st:12:ow", "st:12:ar", "st:12:dl", "idok:12", "idno:12", "cn:12", "cr:12:id", "cb:12", "fc:12"]
     for data in samples:
         key = data.split(":")[0]
         assert re.match(patterns[key], data), data

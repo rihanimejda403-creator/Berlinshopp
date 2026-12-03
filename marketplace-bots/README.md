@@ -1,17 +1,23 @@
-# Berlin Nights
+# Berlin Nights — marketplace bots
 
-Telegram system for a Berlin nightlife brand and a private delivery marketplace.
+Two bots that run **additively** alongside the existing Poster bot and the existing Gatekeeper
+bot (`berlin_nights/`, one level up). Neither is touched, deleted, or overridden by anything here.
 
-- **Poster bot**: posts scraped nightlife media to the public channel.
-- **Menu Drop bot**: admin enters menus and drivers; posts one menu to the private group every 15 minutes and closes the previous one.
-- **Ordering bot**: group access (18+ consent, then join approval), orders, driver offers, customer/driver relay chat, spot photo request, cleanup.
+- **Menu Drop bot** (`src/menu_bot/`): admin enters menus and drivers; posts one menu to the
+  private group every 15 minutes and closes the previous one.
+- **Ordering bot** (`src/order_bot/`): orders, driver offers, customer/driver relay chat, spot
+  photo request, cleanup. Group access itself (consent, selfie vetting, join approval) stays the
+  gatekeeper bot's job — this bot only checks live group membership via `get_chat_member`.
 - **web/index.html**: landing page that sends visitors to the public channel.
 
-Read `PROJECT_TRUTH.md` first (rules, decisions, status), then `SPEC_MARKET_BOT.md`.
+Read the root `PROJECT_TRUTH.md` first (it wins over everything), then this folder's
+`SPEC_MARKET_BOT.md` for these two bots' design.
 
 ## Status
-Code is complete for the three bots and passes 86 tests against a FAKE Telegram bot.
-It has not been run against real Telegram. Do that first (see below).
+Code adapted from an earlier draft that wrongly proposed removing the gatekeeper and merging
+these into one bot — that proposal was rejected. The access/consent/join-approval/recovery code
+duplicating the gatekeeper has been removed; the order/driver/relay/cleanup machinery is
+unchanged. 76 passed, 1 skipped against a FAKE Telegram bot. Not yet run against real Telegram.
 
 ## Run the tests
 ```bash
@@ -21,19 +27,24 @@ pytest
 ```
 
 ## Test on real Telegram (do this before anything live)
-1. Create 3 test bots with @BotFather, a test channel and a test private group.
+1. Create 2 test bots with @BotFather (Menu Drop, Ordering) and a test private group. The
+   existing gatekeeper test bot/chat handles group access as usual.
 2. `cp .env.example .env`, fill in test tokens and IDs, set `DRY_RUN=0`.
-3. Make the Menu Drop bot and Ordering bot admins of the test group (Ordering bot with "Invite users via link").
+3. Make the Menu Drop and Ordering bots admins of the test group (Ordering bot only needs to
+   read membership, not manage invite links).
 4. Start each bot in its own terminal:
    ```bash
-   python -m src.poster_bot.main
    python -m src.menu_bot.main
    python -m src.order_bot.main
    ```
-5. With three accounts (admin, driver, customer) walk through: /newmenu, /adddriver, a drop, join request, an order, offer, accept, spot photo, arrived, ID check, delivered, cancel paths, cleanup.
+5. With three accounts (admin, driver, customer — customer already a group member via the
+   gatekeeper's existing flow) walk through: /newmenu, /adddriver, a drop, an order, offer,
+   accept, spot photo, arrived, ID check, delivered, cancel paths, cleanup.
 6. Then a 24-48 hour soak test.
 
 Deploy: `deploy/setup.md`. Disaster recovery: `deploy/recovery.md`.
 
 ## Hard rules
-Public surfaces stay clean. No vape or nicotine items until legal clearance. Delivery needs an ID check at handover. Drivers never see customer username or phone. See `PROJECT_TRUTH.md` section 2.
+Public surfaces stay clean. No vape or nicotine items until legal clearance. Delivery needs an
+ID check at handover. Drivers never see customer username or phone. Gatekeeper stays the sole
+access gate. See the root `PROJECT_TRUTH.md` section 2.

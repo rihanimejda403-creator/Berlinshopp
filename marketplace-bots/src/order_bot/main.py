@@ -5,7 +5,6 @@ import logging
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
-    ChatJoinRequestHandler,
     CommandHandler,
     MessageHandler,
     filters,
@@ -32,11 +31,8 @@ def build_app() -> Application:
     private = filters.ChatType.PRIVATE
     add = app.add_handler
 
-    # access
+    # access (group access itself is the gatekeeper bot's job; this is just /start)
     add(CommandHandler("start", access.start, filters=private))
-    add(CallbackQueryHandler(access.consent_cb, pattern=r"^consent_yes$"))
-    add(ChatJoinRequestHandler(access.join_request, chat_id=config.MARKET_CHAT_ID))
-    add(CallbackQueryHandler(access.join_decision_cb, pattern=r"^jr_(ok|no):\d+$"))
 
     # customer
     add(CommandHandler("cancel", order.cancel_cmd, filters=private))
@@ -68,8 +64,6 @@ def build_app() -> Application:
     add(CommandHandler("ban", admin.ban_cmd, filters=private))
     add(CommandHandler("unban", admin.unban_cmd, filters=private))
     add(CommandHandler("members", admin.members_cmd, filters=private))
-    add(CommandHandler("recover", admin.recover_cmd, filters=private))
-    add(CallbackQueryHandler(admin.recover_cb, pattern=r"^rec_(yes|no)$"))
 
     # location step and relay chat: keep these last
     add(MessageHandler(private & filters.TEXT & ~filters.COMMAND, relay.on_text))
@@ -84,7 +78,7 @@ def build_app() -> Application:
 
 
 def main() -> None:
-    build_app().run_polling(allowed_updates=["message", "callback_query", "chat_join_request"])
+    build_app().run_polling(allowed_updates=["message", "callback_query"])
 
 
 if __name__ == "__main__":

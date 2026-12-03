@@ -37,20 +37,17 @@ def _bool(name: str, default: bool = False) -> bool:
 
 
 # ---- tokens and chats ----
-POSTER_BOT_TOKEN = _str("POSTER_BOT_TOKEN")
+# The public-channel poster bot (berlin_nights/poster.py) stays where it is; not this subproject's job.
 MENU_BOT_TOKEN = _str("MENU_BOT_TOKEN")
 ORDER_BOT_TOKEN = _str("ORDER_BOT_TOKEN")
 ORDER_BOT_USERNAME = _str("ORDER_BOT_USERNAME").lstrip("@")
-CHANNEL_ID = _int("CHANNEL_ID")
 MARKET_CHAT_ID = _int("MARKET_CHAT_ID")
 ADMIN_IDS = _ids("ADMIN_IDS")
 
 # ---- behaviour ----
 DROP_INTERVAL_MIN = _int("DROP_INTERVAL_MIN", 15)          # menu drops in the private group
-POSTER_INTERVAL_MIN = _int("POSTER_INTERVAL_MIN", 120)     # public channel posts
 OFFER_TIMEOUT_SEC = _int("OFFER_TIMEOUT_SEC", 180)
 CLEANUP_AFTER_HOURS = _int("CLEANUP_AFTER_HOURS", 24)
-INVITE_TTL_MIN = _int("INVITE_TTL_MIN", 30)
 HEARTBEAT_STALE_SEC = _int("HEARTBEAT_STALE_SEC", 300)
 STALE_ORDER_HOURS = _int("STALE_ORDER_HOURS", 6)
 MAX_CANCELS_PER_HOUR = _int("MAX_CANCELS_PER_HOUR", 3)

@@ -87,36 +87,3 @@ async def members_cmd(update, context) -> None:
         await update.message.reply_text("No members yet.")
         return
     await update.message.reply_text("\n".join(f"{status}: {n}" for status, n in sorted(counts.items())))
-
-
-@admin_only
-async def recover_cmd(update, context) -> None:
-    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
-
-    link = (context.args or [""])[0]
-    if not link.startswith("https://t.me/"):
-        await update.message.reply_text("Usage: /recover https://t.me/+newgrouplink")
-        return
-    targets = repo.recover_targets()
-    context.user_data["recover_link"] = link
-    kb = InlineKeyboardMarkup(
-        [[InlineKeyboardButton("Send", callback_data="rec_yes"), InlineKeyboardButton("Cancel", callback_data="rec_no")]]
-    )
-    await update.message.reply_text(
-        f"Send the new group link to {len(targets)} members who consented? This cannot be undone.", reply_markup=kb
-    )
-
-
-async def recover_cb(update, context) -> None:
-    q = update.callback_query
-    if q.from_user.id not in config.ADMIN_IDS:
-        await q.answer("Not allowed.", show_alert=True)
-        return
-    link = context.user_data.pop("recover_link", None)
-    if q.data == "rec_no" or not link:
-        await q.answer()
-        await q.edit_message_text("Cancelled.")
-        return
-    await q.answer("Sending...")
-    sent, failed = await service.recover(context.bot, link)
-    await q.edit_message_text(f"Done. Sent: {sent}. Failed (blocked the bot): {failed}.")

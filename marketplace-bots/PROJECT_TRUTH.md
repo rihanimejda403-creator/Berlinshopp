@@ -1,209 +1,141 @@
-# PROJECT TRUTH: Berlin Nights
+# PROJECT TRUTH: marketplace bots (Menu Drop + Ordering)
 
-Single source of truth. If another file or a chat disagrees with this one, this file wins.
-Update it first whenever a decision changes. Last updated: 2026-12-03 (v4).
+This file is scoped to this `marketplace-bots/` subfolder only. The root `PROJECT_TRUTH.md`
+(one level up) is the single source of truth for the whole project and wins over this file on
+any point of conflict. Last updated: 2026-12-03 (v5).
 
-Changes in v4: the marketplace is run by two separate bots, the Menu Drop bot and the
-Ordering bot. The gatekeeper bot and the selfie vetting stay removed. See `SPEC_MARKET_BOT.md`.
+**Correction from v4:** v4 of this file proposed removing the gatekeeper bot and its selfie
+vetting, and merging menu-drop + ordering into one "Market bot". The owner rejected that —
+the gatekeeper bot and its selfie flow **stay in place, unchanged** (currently deactivated,
+not deleted). What is actually built here is **additive**: two new bots, the Menu Drop bot and
+the Ordering bot, running alongside the existing Poster bot and Gatekeeper bot. See the root
+`PROJECT_TRUTH.md` for the overall architecture, compliance checklist and growth plan.
 
 ---
 
-## 1. What we are building
+## 1. What this subfolder builds
 
-A Berlin nightlife media brand on Telegram, with a private delivery marketplace behind it.
+- **Menu Drop bot:** admin enters menus and drivers in its chat; posts one menu to the private
+  marketplace group every 15 minutes and closes the previous post.
+- **Ordering bot:** a customer taps Order under a menu post (deep link); the bot collects the
+  order, offers it to the linked driver, relays the driver's price/time back to the customer,
+  and on acceptance shares the exact location with that driver only. ID check at handover,
+  cleanup of location/photo after the retention window.
 
-- **Public channel (the funnel):** automated nightlife content (news, club and event
-  info, street party mood) posted on a schedule. Strictly clean. Nothing sold here.
-- **Website:** a clean landing page and an SEO event and guide site that sends visitors to the channel.
-- **Private marketplace group (the business):** free to join. A menu is posted automatically
-  every 15 minutes. Each post has an Order button. Orders go to the delivery driver linked
-  to that menu, who delivers in person, checks ID, and takes cash.
-- **Monetization:** product sales only. No membership fee for now.
+Group access itself (18+ consent, selfie vetting, join approval) is **not** part of this
+subfolder — that is the existing gatekeeper bot's job, untouched. The Ordering bot only checks
+live group membership (`get_chat_member`) before letting someone place an order.
 
-## 2. Hard rules (never break)
+## 2. Hard rules specific to this subfolder
 
-1. **Public surfaces stay clean:** channel posts, channel name and description, bot
-   descriptions, website, ads, social profiles. No product names, prices, explicit
-   wording or images, and no alcohol, vape or adult-item promotion.
-2. **Never advertise the marketplace.** Telegram Ads and most ad networks ban alcohol,
-   tobacco/vapes, adult content and anything of dubious legality. Ads promote the nightlife channel only.
-3. **Access control:** members enter through an 18+ consent in the Ordering bot and a link
-   that requires join approval (proposed, see `SPEC_MARKET_BOT.md` part C1). No selfie is collected.
-4. **ID check at handover is mandatory** for age-restricted items. There is no other age
-   verification, so this is the real legal check. The driver cannot mark an order
-   delivered without confirming it. No unattended drop-offs for age-restricted items.
-5. **Privacy:** customer username and phone are never shown to drivers. All contact goes
-   through the Ordering bot relay. Exact location and spot photos are visible only to the
-   accepted driver and admins, and are deleted after the retention window. The privacy policy must say this.
-6. **Scraped content:** respect each source's terms and robots.txt. Prefer RSS and official
-   APIs. Store a short rewritten summary plus the source link. Do not copy articles or photos wholesale.
-7. **Secrets:** tokens and chat IDs live only in `.env`, never in code or git.
-8. **Test before live:** every change runs against test bots and test chats first.
-9. **Legal pages exist:** Impressum and privacy policy are on the website before launch.
-10. **Group hygiene:** no explicit material in the marketplace group, no sharing of invite
-    links, and anyone who leaks access is banned. Reports are the main way groups get shut down.
+These are in addition to the root file's hard rules, not a replacement for them:
 
-## 3. Architecture
+1. **Never duplicate or bypass the gatekeeper.** No consent flow, no invite links, no join
+   approval, no member broadcast/recovery feature in these two bots — that is the gatekeeper's
+   job (including its existing `/migrate` recovery feature).
+2. **ID check at handover is mandatory** for age-restricted items. The driver cannot mark an
+   order delivered without confirming it.
+3. **Privacy:** customer username and phone are never shown to drivers — relay only through the
+   Ordering bot. Exact location and spot photos go only to the accepted driver and admins, and
+   are deleted after the retention window.
+4. **Vape and nicotine items are blocked** until legal clearance is recorded in the root
+   `PROJECT_TRUTH.md`.
+
+## 3. Architecture (this subfolder)
 
 ```
-Sources (RSS / APIs / sites)
-        |
-   scraper (cron, every 30 min)
-        |
-   SQLite media_queue  <---- manual adds (/add)
-        |
-   caption formatter (optional LLM, fixed template)
-        |
-   POSTER BOT ----> public channel (nightlife posts + occasional mild teaser)
-                         |
-                  website / ads / social
-                         |
-                         v
-   ORDERING BOT  /start -> 18+ consent -> join-request link -> admin approves -> private group
-
+   (existing) POSTER BOT  ----> public channel         [unchanged, not in this subfolder]
+   (existing) GATEKEEPER  ----> consent, selfie, join approval, private group access
+                                        |  [unchanged, not touched by anything below]
+                                        v
    MENU DROP BOT <-- admin enters menus and drivers in its chat
         |-- posts one menu to the group every 15 min
         |-- each post has an Order button (deep link to the Ordering bot)
         v
-   ORDERING BOT  order form -> offer to linked driver -> accept -> relay chat
+   ORDERING BOT  checks live group membership -> order form -> offer to linked driver
+        |-- driver replies price/time -> relayed to customer -> accept -> exact location shared
         |-- auto request for a photo of the handover spot
         v
    driver delivers in person, checks ID, takes cash
 ```
 
-**Three bots, three tokens, three processes:**
+**Two new bots, two new processes, two new tokens** (on top of the existing Poster and
+Gatekeeper bots and tokens):
 
 | Bot | Job | Why separate |
 |---|---|---|
-| Poster bot | Posts queue items to the public channel, runs the teaser | If Telegram restricts it, the marketplace survives |
 | Menu Drop bot | Admin menu and driver entry, 15-minute scheduler, group posts | Admin-facing, never talks to customers |
-| Ordering bot | Access, orders, driver offers, relay chat, spot photo, cleanup | Customer and driver facing, holds the member list |
+| Ordering bot | Orders, driver offers, relay chat, spot photo, cleanup | Customer and driver facing; relies on the gatekeeper for access, not its own member list |
 
 The Menu Drop and Ordering bots share one SQLite database (WAL mode) and never call each
-other. They coordinate through the database and a deep-link Order button, and watch each
-other with heartbeats. Drivers and the seller are normal Telegram accounts, not bots.
-
-**Hosting:** one VPS (Germany, Ubuntu 24.04). Hostinger KVM 1 is enough for bots plus a
-static site. KVM 2 if the site runs a CMS or the scraper needs Playwright. Prefer hosting the
-website separately from the bots. systemd keeps all bots alive, cron runs the scraper,
-SQLite holds the data with a daily backup. Code lives in a private GitHub repo.
+other or the gatekeeper. They coordinate through the database and a deep-link Order button,
+and watch each other with heartbeats. Drivers and the seller are normal Telegram accounts, not bots.
 
 ## 4. Resilience and recovery
 
-**Key fact:** an invite link only matters at the moment of joining. A member who has joined
-stays in the group even after the link expires. The channel and the group are separate
-chats, so a ban on the channel does not remove the group or its members.
-
-**What can still take the group down**
-- Telegram bans or deletes the group itself (usually after reports).
-- The owner account is restricted or lost.
-- The Ordering bot is banned (no orders, no member contact). The Menu Drop bot pauses drops when it sees the stale heartbeat.
-- The Menu Drop bot is banned (no new menu posts). Running orders continue.
-
-**Protections**
-- **Member list:** the Ordering bot stores the Telegram ID of everyone who started it. If the
-  group dies, `/recover` messages them an invite to a replacement group. Members who never
-  pressed `/start` cannot be reached, so require it.
-- **Backup group:** keep an empty, ready backup group, with both bots already admin.
-- **Second admin:** at least one more trusted admin and group co-owner.
-- **Bot separation:** a ban on one bot does not take down the others. A banned bot is replaced with a new token, and the database is untouched.
-- **Daily database backup** stored off the VPS.
-- **Recovery runbook** (to write in `deploy/recovery.md`): switch `MARKET_CHAT_ID`,
-  replace a banned bot, message members, restore the database.
+If the private group is lost or a bot is banned, member recovery/migration is handled by the
+**gatekeeper's existing `/migrate` feature** (root project), not by these two bots. A banned
+Menu Drop or Ordering bot is replaced with a new token; the shared database is untouched and
+orders/menus resume once the new token is deployed. The Menu Drop bot pauses drops when it
+sees a stale Ordering-bot heartbeat (and vice versa).
 
 ## 5. Current state
 
-Updated 2026-12-03. Code for the Poster bot, Menu Drop bot and Ordering bot is written and covered by
-86 automated tests. **The tests use a fake Telegram bot. Nothing has been run against real Telegram yet.**
-Wrong API usage (permissions, message formats, join-request behaviour) can only show up in the test run
-on real test bots and chats (phase 7).
+Code for the Menu Drop and Ordering bots is adapted from an earlier draft that wrongly removed
+the gatekeeper; the gatekeeper-duplicating access/consent/join-approval/recovery code has been
+stripped out, and the order/driver/relay/cleanup machinery is unchanged. 76 passed, 1 skipped
+against a fake Telegram bot (`tests/`). **Nothing has been run against real Telegram yet.**
 
 | Part | Status |
 |---|---|
 | `src/db` (schema, repo) | Done, tested. SQLite WAL, short write transactions, two-process lock test |
 | `src/menu_bot` | Done, tested with fake bot. Wizard, drivers, 15-minute drop, closing old posts, blocked-word rule |
-| `src/order_bot` | Done, tested with fake bot. Access, orders, offers, relay, spot photo, cleanup, bans, recover |
-| `src/poster_bot`, `scraper.py` | Poster done. Scraper is a skeleton with no sources |
-| `deploy/` | systemd units, scraper cron, backup script, setup.md, recovery.md written, not yet tried on a VPS |
-| `web/index.html` | Draft with placeholders. Impressum and privacy pages not written |
+| `src/order_bot` | Done, tested with fake bot. Orders, offers, relay, spot photo, cleanup, bans. No access/consent code (gatekeeper's job) |
+| `deploy/` | 2 systemd units, setup.md, recovery.md written, not yet tried on a VPS |
+| `web/index.html` | Draft with placeholders. Impressum and privacy pages not written (root concern) |
 
-Known limits: SQLite calls are synchronous inside async handlers (fine at this scale). Telegram cannot
-delete messages older than 48h, so a spot photo can stay in a driver's chat or be saved by the driver.
-The Ordering bot must be group admin with invite permission.
+Known limits: SQLite calls are synchronous inside async handlers (fine at this scale). Telegram
+cannot delete messages older than 48h, so a spot photo can stay in a driver's chat or be saved
+by the driver. The Ordering bot no longer needs invite-link admin permission (removed with the
+access flow) — just enough admin rights to read `get_chat_member`.
 
-Not started: caption formatter, real scraper sources, SEO site, Impressum and privacy pages.
+## 6. Build phases (in order, this subfolder)
 
-## 6. Build phases (in order)
+1. **Local setup:** 2 test bots (Menu Drop, Ordering), reuse the existing gatekeeper test bot/chat for access. TODO
+2. **Adapt the branch code:** gatekeeper-duplicating access/consent/join-approval/recovery code removed, order/relay/cleanup kept. DONE
+3. **Menu Drop bot:** DONE (not yet run on real Telegram).
+4. **Ordering bot:** DONE (not yet run on real Telegram).
+5. **End-to-end test** on the test group with three accounts (admin, driver, customer — customer
+   already a group member via the gatekeeper's existing flow), then a 24-48 hour soak test. TODO, next step
+6. **Deploy:** VPS, systemd for the two new bots, alongside the existing Poster/Gatekeeper units. TODO on server
+7. **Go live:** swap to live tokens and chat IDs, low volume first. TODO
 
-Status: DONE = written and tested with the fake bot, TODO = not started.
+## 7. Testing and operations (this subfolder)
 
-1. **Local setup:** 3 test bots, a test channel, a test group, accounts for admin, driver and customer. TODO
-2. **Clean the repo:** gatekeeper and selfie code removed, Poster bot split out. DONE
-3. **Poster bot + scraper:** Poster DONE; scraper sources TODO (RSS or official APIs first, duplicate protection by `source_url`, dry-run mode exists).
-4. **Caption formatter:** fixed template, optional LLM. TODO
-5. **Menu Drop bot:** DONE (not yet run on real Telegram).
-6. **Ordering bot:** DONE (not yet run on real Telegram).
-7. **End-to-end test** of both marketplace bots on the test group with three accounts, then a 24-48 hour soak test. TODO, next step
-8. **Website:** landing page, event calendar, guides, Impressum, privacy policy. Landing draft only
-9. **Deploy:** VPS, systemd for all bots, cron for the scraper, backups, alerts. Files written, TODO on server
-10. **Go live:** swap to the live tokens and chat IDs. Start at low volume. TODO
-11. **Growth:** free channels first, then a small Telegram Ads test (see section 8). TODO
-
-## 7. Testing and operations
-
-- Test bots and chats are separate from the live ones, with separate `.env` files.
-- `/dropnow` forces a channel post. Dry-run mode logs without posting.
-- Unit tests: duplicate detection, caption formatting, order state transitions.
-- Review the first week of channel posts by hand before full automation.
-- **Channel posting rate:** start at 5-10 posts a day. The 15-minute interval is a setting
-  and is likely to get the public channel muted. The 15-minute drops are meant for the private group (Menu Drop bot).
-- **Alerts:** the bots message the admin when a queue is empty, a post fails, an order times out, or the other marketplace bot goes silent.
+- Test bots and chats are separate from the live ones, with a separate `.env` file (`BN_ENV_FILE`).
+- Unit tests: order state transitions, driver offer/accept, cleanup/retention, bans.
+- **Alerts:** the bots message the admin when a menu drop fails, an order offer times out, or
+  the other marketplace bot goes silent (stale heartbeat).
 - **Admins and drivers** must press `/start` on the Ordering bot once, or Telegram blocks its messages.
 
-## 8. Growth plan
-
-Findings checked in Dec 2026, to be re-verified before spending:
-
-- Telegram Ads bans drugs, alcohol and tobacco, adult and shocking content, and anything of
-  dubious legality in every cabinet. If a destination falls in a banned category, rewriting the creative won't help.
-- Reseller entry is roughly 250-500 EUR. The self-serve Gram cabinet starts around 20 Gram. Telegram only publishes the minimum CPM.
-- Channels can be rejected for basics: no post in two weeks, missing profile image or description, language mismatch.
-
-**Order of work**
-1. Weeks 1-4: channel content, simple website, free channels (short videos, promoter and club
-   partnerships, QR stickers and flyers in Berlin, cross-promotion with Berlin nightlife channels).
-2. Month 2: small Telegram Ads test (about 250-500 EUR), nightlife-only message, measure cost per subscriber.
-3. Ongoing: SEO (long-tail searches like "techno events Berlin this weekend"), then the mild marketplace teaser once the channel is established.
-
-## 9. Compliance checklist (Germany)
-
-- [ ] Gewerbeanmeldung (business registration), VAT and bookkeeping for all sales.
-- [ ] Alcohol: licensing and delivery rules checked. ID check at handover.
-- [ ] **Vapes and nicotine: tobacco tax, licensing and advertising rules checked with a lawyer or Zoll BEFORE selling.** Highest legal risk in the plan. Blocked in the bots until cleared.
-- [ ] Drivers: employment or freelance status, insurance, and how they are paid.
-- [ ] Impressum and privacy policy online (covers location, spot photo and relay handling, and deletion).
-- [ ] Sales log and cash records.
-- [ ] Group rules published and enforced (rule 10).
-
-## 10. Open decisions
+## 8. Open decisions (this subfolder)
 
 | Decision | Status |
 |---|---|
-| Menu Drop bot and Ordering bot as two separate bots | Decided |
-| Group access method: 18+ consent plus manual join approval, or an open invite link | Proposed: consent plus join approval |
-| Names for channel, bots, website and domain (Ordering bot username is needed for the Order button) | Open |
-| First scraper sources (events, news, clubs) | Open |
-| LLM for captions or plain templates | Open |
+| Menu Drop bot and Ordering bot as two separate bots, additive to Poster + Gatekeeper | Decided |
+| Group access stays the gatekeeper's job; Ordering bot only checks live membership | Decided |
+| Member recovery/migration stays the gatekeeper's `/migrate` feature, not duplicated here | Decided |
+| Ordering bot username (needed for the Order button deep link) | Open |
 | Delivery rules (zones, minimum order, fees) | Open |
 | Retention window for location and spot photos | Proposed: 24 hours |
-| Whether to sell vapes at all | Open, pending legal advice |
-| Who the admins, drivers and second owner are | Open |
-| Website on the same VPS or separate | Open (separate recommended) |
-| Where off-server backups are stored | Open |
+| Offer timeout / backup driver | Proposed: 3 minutes, 1 backup driver |
+| Whether to sell vapes at all | Open, pending legal advice (root concern) |
+| Who the admins and drivers are | Open |
 
-## 11. How to work with this file
+## 9. How to work with this file
 
-- Before any task, read this file, then `CLAUDE.md`, then the relevant spec.
-- If a request conflicts with section 2, stop and ask.
+- Before any task touching these two bots, read the root `PROJECT_TRUTH.md` first, then this
+  file, then `CLAUDE.md` and `SPEC_MARKET_BOT.md`.
+- If a request conflicts with the root file's hard rules, or with section 2 above, stop and ask.
 - After finishing a phase, update sections 5 and 6 here.
 - Small commits. Propose a plan before large changes.

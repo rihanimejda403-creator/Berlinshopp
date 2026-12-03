@@ -266,39 +266,14 @@ def close_post(post_id: int) -> None:
 
 # =====================================================================
 # members and bans (Ordering bot)
+#
+# Group access/vetting is the gatekeeper bot's job (consent, selfie, admin
+# approval, invite links) and is untouched. This table is only the Ordering
+# bot's own bookkeeping: who has used it, and who it has banned from ordering.
 # =====================================================================
 
-def get_member(telegram_id: int):
-    with tx(write=False) as c:
-        return c.execute("SELECT * FROM members WHERE telegram_id=?", (telegram_id,)).fetchone()
-
-
-def upsert_member_consent(telegram_id: int) -> None:
-    with tx() as c:
-        c.execute(
-            "INSERT INTO members (telegram_id, consented_at) VALUES (?,?) "
-            "ON CONFLICT(telegram_id) DO UPDATE SET consented_at=COALESCE(consented_at, excluded.consented_at)",
-            (telegram_id, utils.now_s()),
-        )
-
-
-def touch_member_pending(telegram_id: int) -> None:
-    with tx() as c:
-        c.execute("INSERT OR IGNORE INTO members (telegram_id) VALUES (?)", (telegram_id,))
-
-
-def set_member_status(telegram_id: int, status: str) -> None:
-    joined = utils.now_s() if status == "approved" else None
-    with tx() as c:
-        c.execute("INSERT OR IGNORE INTO members (telegram_id) VALUES (?)", (telegram_id,))
-        c.execute(
-            "UPDATE members SET status=?, joined_at=COALESCE(?, joined_at) WHERE telegram_id=?",
-            (status, joined, telegram_id),
-        )
-
-
 def ensure_member(telegram_id: int) -> None:
-    """A user who is in the group but has no row (e.g. added by an admin) becomes 'approved'."""
+    """A user who placed an order (so is a confirmed group member) becomes 'approved'."""
     with tx() as c:
         c.execute(
             "INSERT OR IGNORE INTO members (telegram_id, status, joined_at) VALUES (?, 'approved', ?)",
@@ -310,16 +285,6 @@ def count_members() -> dict:
     with tx(write=False) as c:
         rows = c.execute("SELECT status, COUNT(*) AS n FROM members GROUP BY status").fetchall()
     return {r["status"]: r["n"] for r in rows}
-
-
-def recover_targets() -> list[int]:
-    """Everyone who consented through the bot and is not banned or declined."""
-    with tx(write=False) as c:
-        rows = c.execute(
-            "SELECT telegram_id FROM members WHERE consented_at IS NOT NULL AND status IN ('pending','approved','left') "
-            "AND telegram_id NOT IN (SELECT telegram_id FROM bans) ORDER BY telegram_id"
-        ).fetchall()
-    return [r["telegram_id"] for r in rows]
 
 
 def ban(telegram_id: int, reason: str = "") -> None:

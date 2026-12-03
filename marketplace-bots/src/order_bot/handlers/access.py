@@ -1,4 +1,5 @@
-"""Ordering bot: /start, consent, join requests. Thin wrappers around order_bot.service."""
+"""Ordering bot: /start. Group access (consent, join requests) is the gatekeeper bot's job,
+untouched here. Thin wrappers around order_bot.service."""
 
 from __future__ import annotations
 
@@ -23,9 +24,9 @@ DRIVER_HELP = (
 ADMIN_HELP = (
     "Admin menu (Ordering bot)\n\n"
     "/orders - open orders\n/order <id> - order details\n/cancelorder <id>\n"
-    "/ban <telegram_id> [reason], /unban <telegram_id>\n/members - member counts\n"
-    "/recover <new group link> - message all members the new link\n\n"
-    "Join requests arrive here with Approve and Decline buttons. To test ordering, use a second account."
+    "/ban <telegram_id> [reason], /unban <telegram_id>\n/members - member counts\n\n"
+    "Group access (join requests, consent) is handled by the gatekeeper bot, not here. "
+    "To test ordering, use a second account that is already in the group."
 )
 
 
@@ -47,29 +48,3 @@ async def start(update, context) -> None:
         await update.message.reply_text(ADMIN_HELP)
         return
     await service.send_welcome(context.bot, uid)
-
-
-async def consent_cb(update, context) -> None:
-    q = update.callback_query
-    await q.answer()
-    try:
-        await q.edit_message_reply_markup(reply_markup=None)
-    except Exception:
-        pass
-    await service.issue_invite(context.bot, q.from_user.id)
-
-
-async def join_request(update, context) -> None:
-    user = update.chat_join_request.from_user
-    await service.on_join_request(context.bot, user.id, user.full_name, user.username)
-
-
-async def join_decision_cb(update, context) -> None:
-    q = update.callback_query
-    action, _, uid = q.data.partition(":")
-    result = await service.decide_join(context.bot, q.from_user.id, int(uid), approve=(action == "jr_ok"))
-    await q.answer(result)
-    try:
-        await q.edit_message_text(f"{q.message.text}\n\n{result}")
-    except Exception:
-        pass

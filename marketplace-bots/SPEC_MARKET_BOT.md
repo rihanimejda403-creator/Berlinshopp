@@ -1,17 +1,21 @@
 # SPEC: Marketplace bots (Menu Drop bot + Ordering bot)
 
-Spec for Claude Code. Read `PROJECT_TRUTH.md` and `CLAUDE.md` first. If this file conflicts
-with `PROJECT_TRUTH.md` section 2 (hard rules), the hard rules win.
-Status: implemented and tested against a fake Telegram bot (86 tests); not yet run on real Telegram. Last updated: 2026-12-03 (v2: two separate bots).
+Spec for Claude Code. Read the root `PROJECT_TRUTH.md`, this subfolder's `PROJECT_TRUTH.md`,
+and `CLAUDE.md` first. If this file conflicts with either, the root file's hard rules win.
+Status: adapted and tested against a fake Telegram bot (76 passed, 1 skipped); not yet run on
+real Telegram. Last updated: 2026-12-03 (v3: additive to the existing Poster + Gatekeeper bots,
+gatekeeper kept — see this subfolder's `PROJECT_TRUTH.md` for the v4 correction).
 
-The private marketplace group is run by TWO separate bots with separate tokens and processes:
+This subfolder adds TWO new bots, with separate tokens and processes, alongside the existing
+Poster bot and Gatekeeper bot (neither touched, both unchanged):
 
 | Bot | Faces | Job |
 |---|---|---|
 | **Menu Drop bot** | Admin and the group | Admin enters menus and drivers in its chat. Posts one menu to the group every 15 minutes. Closes old posts |
-| **Ordering bot** | Customers, drivers, admin | Group access, orders, driver offers, relay chat, spot photo request, order cleanup |
+| **Ordering bot** | Customers, drivers, admin | Orders, driver offers, relay chat, spot photo request, order cleanup |
 
-The Poster bot (public channel) is a third, unrelated bot. The old gatekeeper bot and selfie flow are removed.
+The Poster bot (public channel) and the Gatekeeper bot (group access, selfie vetting) are
+separate, existing, unrelated bots — kept exactly as they are.
 
 ---
 
@@ -31,6 +35,8 @@ The Poster bot (public channel) is a third, unrelated bot. The old gatekeeper bo
 - Each bot writes a heartbeat row every minute. If the other bot's heartbeat is older than 5 minutes, it alerts the admin.
 - Failure isolation: if the Menu Drop bot is down, running orders continue. If the Ordering bot
   is down, menus stop being posted (the Menu Drop bot sees the stale heartbeat and pauses drops).
+- Neither bot calls or shares state with the gatekeeper bot. Group access stays entirely the
+  gatekeeper's responsibility (see C1).
 
 ## A2. Roles
 
@@ -68,14 +74,15 @@ Invalid transitions must be rejected in code. Every transition writes a row to `
 | `menus` | id, title, photo_file_id, area, driver_id, backup_driver_id, window_start, window_end, status, last_posted_at | Menu bot |
 | `menu_items` | id, menu_id, name, price | Menu bot |
 | `menu_posts` | id, menu_id, group_message_id, posted_at, closed_at | Menu bot |
-| `members` | telegram_id, consented_at, joined_at, status (pending, approved, left, banned) | Ordering bot |
+| `members` | telegram_id, joined_at, status (approved, banned) — Ordering bot's own bookkeeping of who has ordered/been banned, not a gatekeeper replacement | Ordering bot |
 | `orders` | id, menu_id, post_id, customer_id, driver_id, status, total, area_label, location_note, spot_photo_file_id, created_at, closed_at | Ordering bot |
 | `order_items` | order_id, item_id, quantity, price | Ordering bot |
 | `order_events` | order_id, from_status, to_status, actor, reason, at | Ordering bot |
 | `bans` | telegram_id, reason, at | Ordering bot |
 | `bot_heartbeat` | bot_name, at | Both |
 
-The old `applications` table (selfie vetting) is deleted.
+The gatekeeper bot's `applications` table (selfie vetting) is a separate, untouched table in
+the same project — not part of this subfolder's schema and not deleted.
 
 ## A6. Privacy and security rules
 
@@ -131,24 +138,25 @@ Other commands: `/menus`, `/editmenu <id>`, `/pause <id>`, `/resume <id>`, `/del
 
 # PART C: Ordering bot
 
-Needs admin rights in the private group with the invite users permission (for join requests
-and `getChatMember`). It never posts menus.
+Needs admin rights in the private group, only enough to call `getChatMember`. It never posts
+menus and never manages invite links.
 
-## C1. Group access (proposed, to confirm)
-No selfie. The Ordering bot handles access:
-1. A visitor opens the Ordering bot (channel teaser or website) and sends `/start`.
-2. Bot shows a short consent text: adults only (18+), delivery needs photo ID, what the bot stores.
-3. On "I agree", the bot creates an invite link with `creates_join_request=True` and sends it.
-4. When the user taps the link, the bot receives the join request and forwards it to the
-   admins (name, username, ID) with **Approve / Decline** buttons. Nobody enters without approval.
-5. The bot saves the user in `members`. This list is used for recovery messages if the group is lost.
+## C1. Group access — decided: the gatekeeper bot's job, not this bot's
 
-Alternative without an approval step: send an open single-use link after the consent. Faster, but anyone holding a link can get in.
-Age is not verified here. The legal age check is the ID check at handover.
+**This section previously (v4) proposed the Ordering bot handling consent, invite links and
+join approval itself, replacing the gatekeeper. That was rejected.** The existing gatekeeper
+bot keeps doing all of that — 18+ consent, selfie vetting, invite link, join approval — exactly
+as it does today, unchanged.
+
+The Ordering bot's only involvement with access is: when a customer tries to order, check they
+are a current group member via `getChatMember` (see C2). If they are not, point them at the
+gatekeeper bot to request access. The Ordering bot has no consent text, no invite-link
+creation, no join-request handling, and no `/recover` broadcast — recovery/migration if the
+group is lost is the gatekeeper's existing `/migrate` feature.
 
 ## C2. Customer: place an order
 1. Taps **Order** under a post, which opens the Ordering bot with `order_<post_id>`.
-2. Bot checks the post is still open, the user is in `members`, still in the group (`getChatMember`), and not banned. If not, it refuses with a short reason.
+2. Bot checks the post is still open, the user is currently in the group (`getChatMember`), and not banned by the Ordering bot. If not in the group, it points them at the gatekeeper bot; if banned, it refuses with a short reason.
 3. Item picker with buttons (+/- quantity) from the menu, then a running total.
 4. Location: the user sends a Telegram location or types an address. The bot stores it as a note and an approximate area label for the driver offer.
 5. Summary and confirm. Status becomes `submitted`.
@@ -177,20 +185,21 @@ Age is not verified here. The legal age check is the ID check at handover.
 
 ## C6. Admin commands (Ordering bot)
 `/orders`, `/order <id>`, `/cancelorder <id>`, `/ban <telegram_id>`, `/unban <telegram_id>`,
-`/members` (count), `/recover` (message all members the replacement group link, for emergencies).
+`/members` (count). Group recovery/migration is the gatekeeper's `/migrate`, not here.
 
 ---
 
 # Build steps for Claude Code
 
-0. Delete the old gatekeeper code and the `applications` table. Set up the shared db layer (WAL, busy timeout, repo functions, heartbeat).
+0. Set up the shared db layer (WAL, busy timeout, repo functions, heartbeat). Gatekeeper code
+   and its `applications` table are untouched, outside this subfolder.
 1. Menu Drop bot: admin wizard, driver registry, menu CRUD.
 2. Menu Drop bot: scheduler with round-robin, windows, driver-online check, closing old posts, deep-link button.
-3. Ordering bot: access flow (consent, join request, admin approve or decline, `members`).
+3. Ordering bot: `/start` plus a live `getChatMember` check (no access flow of its own — see C1).
 4. Ordering bot: customer order flow from the deep link.
 5. Ordering bot: driver `/start`, `/online`, `/offline`, offers, accept or decline, timeout and backup.
 6. Ordering bot: relay, automatic spot photo request, status buttons, ID check confirmation.
-7. Cleanup job, heartbeats, admin alerts, `/recover`.
+7. Cleanup job, heartbeats, admin alerts.
 8. End-to-end test with admin, driver and customer accounts on a test group, with both bots running.
 9. Dry-run mode and unit tests for the state machine.
 
@@ -200,7 +209,7 @@ Age is not verified here. The legal age check is the ID check at handover.
 - [ ] Old posts are closed when the next one drops, and ordering from a closed post is refused.
 - [ ] The Order button opens the Ordering bot with the right post.
 - [ ] A user who is not in the group, or is banned, cannot order.
-- [ ] A join request reaches the admins, and nobody enters without approval.
+- [ ] A user not in the group is pointed at the gatekeeper bot, not given an access flow by the Ordering bot.
 - [ ] Driver offer shows only the approximate area.
 - [ ] Accept opens the relay and triggers the spot photo request automatically.
 - [ ] Offer timeout moves to the backup driver or expires.
@@ -215,7 +224,7 @@ Age is not verified here. The legal age check is the ID check at handover.
 
 | Decision | Status |
 |---|---|
-| Group access: 18+ consent plus manual join approval, or open single-use link | Proposed: consent plus join approval |
+| Group access | Decided: stays the gatekeeper bot's job, not rebuilt in the Ordering bot |
 | Offer timeout and number of backup drivers | Proposed: 3 min, 1 backup |
 | Retention window for location and photo | Proposed: 24 hours |
 | Menu post lifetime | Proposed: closed when the next menu posts |

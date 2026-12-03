@@ -29,16 +29,9 @@ log = logging.getLogger("order_bot")
 GROUP_STATUSES = {"creator", "administrator", "member"}
 DRAFT_MAX_AGE_HOURS = 2
 
-CONSENT_TEXT = (
-    "This is a private group for adults (18+) with delivery.\n\n"
-    "How it works:\n"
-    "- Tap I agree to get a join link. An admin approves every request.\n"
-    "- You order here in this chat, with the Order button under a menu post in the group.\n"
-    "- Payment is cash on delivery. Your photo ID is checked at handover. No valid ID, no delivery.\n\n"
-    "What we keep: your Telegram ID, the time you agreed, and your orders. Your location and any photo you "
-    "send for the handover are deleted {hours} hours after the order closes. Drivers never see your username "
-    "or number: messages go through this bot.\n\n"
-    "By tapping I agree you confirm that you are 18 or older."
+NOT_A_MEMBER_TEXT = (
+    "Only group members can order here. Access to the group is handled by the gatekeeper bot: "
+    "ask there for a join link, then come back and send /start under a menu post."
 )
 
 LOCATION_PROMPT = (
@@ -116,6 +109,9 @@ async def is_group_member(bot, uid: int) -> bool:
 
 
 # ===================================================================== access
+#
+# Group access (consent, join requests, admin approval) is the gatekeeper bot's job and is
+# untouched by this bot. This bot only checks live group membership via is_group_member().
 
 async def send_welcome(bot, uid: int) -> None:
     if repo.is_banned(uid):
@@ -124,66 +120,7 @@ async def send_welcome(bot, uid: int) -> None:
     if await is_group_member(bot, uid):
         await bot.send_message(uid, "You are in the group. To order, tap Order under a menu post there.")
         return
-    await bot.send_message(
-        uid,
-        CONSENT_TEXT.format(hours=config.CLEANUP_AFTER_HOURS),
-        reply_markup=_kb([[Btn("I agree", callback_data="consent_yes")]]),
-    )
-
-
-async def issue_invite(bot, uid: int) -> None:
-    """After consent: a join-request link. Nobody enters without admin approval."""
-    if repo.is_banned(uid):
-        await bot.send_message(uid, "Access is not available.")
-        return
-    repo.upsert_member_consent(uid)
-    expire = utils.now_utc() + timedelta(minutes=config.INVITE_TTL_MIN)
-    link = await bot.create_chat_invite_link(
-        chat_id=config.MARKET_CHAT_ID, expire_date=expire, creates_join_request=True, name=f"u{uid}"
-    )
-    await bot.send_message(
-        uid,
-        f"Your join link (valid {config.INVITE_TTL_MIN} minutes):\n{link.invite_link}\n\n"
-        "Tap it and send the join request. An admin approves it, then you can order here. "
-        "Do not share the link.",
-    )
-
-
-async def on_join_request(bot, user_id: int, full_name: str, username: str | None) -> None:
-    if repo.is_banned(user_id):
-        await _try(bot.decline_chat_join_request(config.MARKET_CHAT_ID, user_id))
-        return
-    member = repo.get_member(user_id)
-    consent = "consent recorded" if member and member["consented_at"] else "NO consent on record (the link may have leaked)"
-    repo.touch_member_pending(user_id)
-    text = f"Join request\n{full_name} (@{username or '-'})\nID: {user_id}\n{consent}"
-    kb = _kb([[Btn("Approve", callback_data=f"jr_ok:{user_id}"), Btn("Decline", callback_data=f"jr_no:{user_id}")]])
-    reached = 0
-    for admin_id in sorted(config.ADMIN_IDS):
-        if await _try(bot.send_message(admin_id, text, reply_markup=kb)) is not None:
-            reached += 1
-    if not reached:
-        log.warning("Join request from %s could not be forwarded to any admin", user_id)
-
-
-async def decide_join(bot, admin_id: int, user_id: int, approve: bool) -> str:
-    if admin_id not in config.ADMIN_IDS:
-        return "Not allowed."
-    try:
-        if approve:
-            await bot.approve_chat_join_request(config.MARKET_CHAT_ID, user_id)
-        else:
-            await bot.decline_chat_join_request(config.MARKET_CHAT_ID, user_id)
-    except Exception:
-        log.warning("Join request for %s could not be processed", user_id)
-        return "Could not process: the request expired or was already handled."
-    if approve:
-        repo.set_member_status(user_id, "approved")
-        await _try(bot.send_message(user_id, "You are approved. Tap Order under a menu post in the group to order."))
-        return "Approved."
-    repo.set_member_status(user_id, "declined")
-    await _try(bot.send_message(user_id, "Your request was not accepted."))
-    return "Declined."
+    await bot.send_message(uid, NOT_A_MEMBER_TEXT)
 
 
 # ===================================================================== customer order flow
@@ -642,20 +579,6 @@ async def unban_user(bot, uid: int) -> str:
     ok = repo.unban(uid)
     await _try(bot.unban_chat_member(config.MARKET_CHAT_ID, uid, only_if_banned=True))
     return f"User {uid} unbanned. They must request access again." if ok else "That user was not banned."
-
-
-async def recover(bot, link: str) -> tuple[int, int]:
-    """Send the replacement group link to every member who consented. Returns (sent, failed)."""
-    sent = failed = 0
-    for uid in repo.recover_targets():
-        if await _try(bot.send_message(
-            uid, f"The group has moved. Join the new group here (an admin approves requests):\n{link}"
-        )) is None:
-            failed += 1
-        else:
-            sent += 1
-        await asyncio.sleep(0.05)   # stay under Telegram's broadcast limits
-    return sent, failed
 
 
 def format_order_line(o) -> str:
