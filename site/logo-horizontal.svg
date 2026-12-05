@@ -1,0 +1,17 @@
+<svg width="560" height="140" viewBox="0 0 560 140" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A7B14"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#229ED9"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="120" height="120" rx="28" fill="url(#bgGrad2)"/>
+  <g transform="translate(70 70) scale(3.55) translate(-12 -12)" fill="none" stroke="#FCD12A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="5.5" cy="17.5" r="3.5"/>
+    <circle cx="18.5" cy="17.5" r="3.5"/>
+    <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/>
+  </g>
+  <text x="152" y="76" font-family="Plus Jakarta Sans, Inter, sans-serif" font-weight="800" font-size="40" fill="#0F172A">BerlinDelivery<tspan fill="#FF3B8D">.shop</tspan></text>
+  <text x="153" y="100" font-family="Inter, sans-serif" font-weight="700" font-size="13" letter-spacing="2" fill="#64748B">ON THE TELEGRAM CHANNEL</text>
+</svg>
